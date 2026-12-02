@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 - Update backend dependencies in [#1231](https://github.com/grafana/opensearch-datasource/pull/1231)
 - Update plugin CI workflows to v12.1.1 in [#1226](https://github.com/grafana/opensearch-datasource/pull/1226)
 - Update Node.js to 24.22.3 in [#1233](https://github.com/grafana/opensearch-datasource/pull/1233)
+- Fix CVEs in fast-uri in [#1239](https://github.com/grafana/opensearch-datasource/pull/1239)
+- Update frontend dependencies in [#1225](https://github.com/grafana/opensearch-datasource/pull/1225)
 
 ## 2.34.7
 
