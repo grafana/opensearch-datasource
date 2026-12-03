@@ -28,6 +28,11 @@ const OPENSEARCH_MOCK_URL = 'http://opensearch.local';
 const backendSrv = {
   datasourceRequest: jest.fn(),
 };
+const templateSrvReplace = jest.fn((text: string | undefined) => {
+  // Replace all $ words, except global variables ($__interval, $__interval_ms, etc.) - they get interpolated on the BE
+  const resolved = text?.replace(/\$(?!__)\w+/g, 'resolvedVariable') ?? '';
+  return resolved;
+});
 const mockedSuperQuery = jest
   .spyOn(DataSourceWithBackend.prototype, 'query')
   .mockImplementation((request: DataQueryRequest<OpenSearchQuery>) => of());
@@ -49,11 +54,7 @@ jest.mock('@grafana/runtime', () => ({
     };
   },
   getTemplateSrv: () => ({
-    replace: jest.fn((text: string | undefined) => {
-      // Replace all $ words, except global variables ($__interval, $__interval_ms, etc.) - they get interpolated on the BE
-      const resolved = text?.replace(/\$(?!__)\w+/g, 'resolvedVariable') ?? '';
-      return resolved;
-    }),
+    replace: templateSrvReplace,
     getAdhocFilters: getAdHocFiltersMock,
   }),
 }));
@@ -496,6 +497,20 @@ describe('OpenSearchDatasource', function (this: any) {
       const dataArray = data.split('\n');
       const body = JSON.parse(dataArray[1]);
       expect(body['aggs']['1']['terms'].size).not.toBe(0);
+    });
+  });
+
+  describe('When calling metricFindQuery', () => {
+    it('should interpolate terms queries with scoped variables', async () => {
+      const scopedVars = { Cluster: { value: 'crw', text: 'crw' } };
+      ctx.ds.postResource = jest.fn().mockResolvedValue({ responses: [{ aggregations: { '1': { buckets: [] } } }] });
+
+      await ctx.ds.metricFindQuery(
+        JSON.stringify({ find: 'terms', field: 'host', query: 'cluster:$Cluster' }),
+        { scopedVars }
+      );
+
+      expect(templateSrvReplace).toHaveBeenCalledWith('cluster:$Cluster', scopedVars, 'lucene');
     });
   });
 
