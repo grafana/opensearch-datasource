@@ -871,21 +871,22 @@ export class OpenSearchDatasource
 
   metricFindQuery(query: string, options?: any): Promise<MetricFindValue[]> {
     const range = options?.range;
+    const scopedVars = options?.scopedVars ?? {};
     const parsedQuery = JSON.parse(query);
     if (query) {
       if (parsedQuery.find === 'fields') {
-        parsedQuery.type = getTemplateSrv().replace(parsedQuery.type, {}, 'lucene');
+        parsedQuery.type = getTemplateSrv().replace(parsedQuery.type, scopedVars, 'lucene');
         return this.getFields(parsedQuery.type, range);
       }
 
       if (parsedQuery.find === 'terms') {
         if (parsedQuery.field) {
-          parsedQuery.field = getTemplateSrv().replace(parsedQuery.field, {}, 'lucene');
+          parsedQuery.field = getTemplateSrv().replace(parsedQuery.field, scopedVars, 'lucene');
         }
         if (parsedQuery.script) {
-          parsedQuery.script = getTemplateSrv().replace(parsedQuery.script);
+          parsedQuery.script = getTemplateSrv().replace(parsedQuery.script, scopedVars);
         }
-        parsedQuery.query = getTemplateSrv().replace(parsedQuery.query || '*', {}, 'lucene');
+        parsedQuery.query = getTemplateSrv().replace(parsedQuery.query || '*', scopedVars, 'lucene');
         return this.getTerms(parsedQuery, range);
       }
     }
