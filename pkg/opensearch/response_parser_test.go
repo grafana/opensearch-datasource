@@ -1863,6 +1863,37 @@ func Test_getTimestamp(t *testing.T) {
 		assert.Equal(t, time.Date(2018, time.August, 18, 8, 8, 8, 765000000, time.UTC), actual)
 	})
 
+	t.Run("When fields contains epoch milliseconds, then getTimestamp converts them to a time", func(t *testing.T) {
+		var hit map[string]interface{}
+		require.NoError(t, json.Unmarshal([]byte(`{"fields": {"@timestamp": [1534579688765]}}`), &hit))
+
+		actual, ok := getTimestamp(hit, "@timestamp")
+
+		assert.True(t, ok)
+		assert.Equal(t, time.Date(2018, time.August, 18, 8, 8, 8, 765000000, time.UTC), actual)
+	})
+
+	t.Run("When fields contains epoch milliseconds and _source's time field is present, then getTimestamp prefers _source", func(t *testing.T) {
+		var hit map[string]interface{}
+		require.NoError(t, json.Unmarshal([]byte(`{"fields": {"@timestamp": [1534579688765]}, "_source": {"@timestamp": "2020-01-01T10:10:10.765Z"}}`), &hit))
+
+		actual, ok := getTimestamp(hit, "@timestamp")
+
+		assert.True(t, ok)
+		assert.Equal(t, time.Date(2020, time.January, 01, 10, 10, 10, 765000000, time.UTC), actual)
+	})
+
+	t.Run("When fields contains a number that is not integral epoch milliseconds in a safe range, then getTimestamp returns false", func(t *testing.T) {
+		for _, value := range []string{"1534579688765.5", "1e17", "-1e17"} {
+			var hit map[string]interface{}
+			require.NoError(t, json.Unmarshal([]byte(`{"fields": {"@timestamp": [`+value+`]}}`), &hit))
+
+			_, ok := getTimestamp(hit, "@timestamp")
+
+			assert.False(t, ok, value)
+		}
+	})
+
 	t.Run("When fields is absent and source's time field is present, then getTimestamp falls back to _source", func(t *testing.T) {
 		hit := map[string]interface{}{
 			"_source": map[string]interface{}{"@timestamp": "2020-01-01T10:10:10.765Z"},
@@ -2611,6 +2642,33 @@ func TestProcessRawDocumentResponse(t *testing.T) {
 		require.Equal(t, 1, dataframes[0].Fields[0].Len())
 
 		doc1 := dataframes[0].Fields[0].At(0).(*json.RawMessage)
+		assert.JSONEq(t, `{"_id":null,"_index":null,"_type":null,"@timestamp":["2023-02-08T15:10:55.830Z"]}`, string(*doc1))
+	})
+
+	t.Run("doc returns timeField from fields in epoch milliseconds in the same format as a formatted timeField", func(t *testing.T) {
+		// Elasticsearch < 6.4 does not support a format for docvalue_fields and returns dates as epoch milliseconds
+		targets := []tsdbQuery{{
+			refId: "A",
+			body: `{
+					"timeField": "@timestamp",
+					"metrics": [{ "type": "raw_document", "id": "1" }]
+					}`,
+		}}
+
+		response := `{"responses":[{"hits":{"hits":[{"_source":{"@timestamp":"2023-02-08T15:10:55.830"},"fields":{"@timestamp":[1675869055830]}}]}}]}`
+
+		rp, err := newResponseParserForTest(targets, response, nil, client.ConfiguredFields{TimeField: "@timestamp"}, nil)
+		assert.Nil(t, err)
+		result, err := rp.parseResponse()
+		require.NoError(t, err)
+
+		queryRes := result.Responses["A"]
+		require.NotNil(t, queryRes)
+		require.Len(t, queryRes.Frames, 1)
+		require.Len(t, queryRes.Frames[0].Fields, 1)
+		require.Equal(t, 1, queryRes.Frames[0].Fields[0].Len())
+
+		doc1 := queryRes.Frames[0].Fields[0].At(0).(*json.RawMessage)
 		assert.JSONEq(t, `{"_id":null,"_index":null,"_type":null,"@timestamp":["2023-02-08T15:10:55.830Z"]}`, string(*doc1))
 	})
 
