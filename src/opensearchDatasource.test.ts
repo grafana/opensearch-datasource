@@ -1292,6 +1292,46 @@ describe('OpenSearchDatasource', function (this: any) {
       const header = JSON.parse(requestData.split('\n')[0]);
       expect(header.index).toBe('configured-index');
     });
+
+    it('should use key_as_string for boolean tag values', async () => {
+      ctx.ds.postResource = jest.fn().mockResolvedValue({
+        responses: [
+          {
+            aggregations: {
+              '1': {
+                buckets: [
+                  { key: 0, key_as_string: 'false', doc_count: 3 },
+                  { key: 1, key_as_string: 'true', doc_count: 3 },
+                ],
+              },
+            },
+          },
+        ],
+      });
+
+      const result = await ctx.ds.getTerms({ field: 'muted', query: '*' }, undefined, true);
+
+      expect(result).toEqual([
+        { text: 'false', value: 'false' },
+        { text: 'true', value: 'true' },
+      ]);
+    });
+
+    it('should keep the numeric key as tag value for non-boolean buckets with key_as_string', async () => {
+      ctx.ds.postResource = jest.fn().mockResolvedValue({
+        responses: [
+          {
+            aggregations: {
+              '1': { buckets: [{ key: 1700000000000, key_as_string: '2023-11-14T22:13:20.000Z', doc_count: 1 }] },
+            },
+          },
+        ],
+      });
+
+      const result = await ctx.ds.getTerms({ field: '@timestamp', query: '*' }, undefined, true);
+
+      expect(result).toEqual([{ text: '2023-11-14T22:13:20.000Z', value: '1700000000000' }]);
+    });
   });
 });
 
