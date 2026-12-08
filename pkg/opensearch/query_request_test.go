@@ -1309,6 +1309,54 @@ func Test_executeTimeSeriesQuery_raw_document_default_size_is_500(t *testing.T) 
 	assert.Equal(t, 500, sr.Size)
 }
 
+func Test_executeTimeSeriesQuery_date_histogram_time_zone(t *testing.T) {
+	from := time.Date(2018, 5, 15, 17, 50, 0, 0, time.UTC)
+	to := time.Date(2018, 5, 15, 17, 55, 0, 0, time.UTC)
+
+	dateHistogramFor := func(t *testing.T, settings string) *client.DateHistogramAgg {
+		t.Helper()
+		c := newFakeClient(client.OpenSearch, "2.3.0")
+		_, err := executeTsdbQuery(c, `{
+			"timeField": "@timestamp",
+			"bucketAggs": [{ "type": "date_histogram", "field": "@timestamp", "id": "2", "settings": `+settings+` }],
+			"metrics": [{ "type": "count", "id": "1" }]
+		}`, from, to, 15*time.Second)
+		require.NoError(t, err)
+		return c.multisearchRequests[0].Requests[0].Aggs[0].Aggregation.Aggregation.(*client.DateHistogramAgg)
+	}
+
+	t.Run("sends time_zone when it is not UTC", func(t *testing.T) {
+		agg := dateHistogramFor(t, `{ "interval": "1d", "timeZone": "America/New_York" }`)
+		assert.Equal(t, "America/New_York", agg.TimeZone)
+	})
+
+	for _, tz := range []string{`"utc"`, `"UTC"`, `""`, `"  "`, `null`} {
+		t.Run("omits time_zone for "+tz, func(t *testing.T) {
+			agg := dateHistogramFor(t, `{ "interval": "1d", "timeZone": `+tz+` }`)
+			assert.Equal(t, "", agg.TimeZone)
+		})
+	}
+
+	t.Run("omits time_zone when the setting is absent", func(t *testing.T) {
+		agg := dateHistogramFor(t, `{ "interval": "1d" }`)
+		assert.Equal(t, "", agg.TimeZone)
+	})
+
+	t.Run("works with offset, min_doc_count and extended bounds", func(t *testing.T) {
+		agg := dateHistogramFor(t, `{ "interval": "1d", "timeZone": "Europe/Amsterdam", "offset": "2h", "min_doc_count": "1", "trimEdges": "1" }`)
+		assert.Equal(t, "Europe/Amsterdam", agg.TimeZone)
+		assert.Equal(t, "2h", agg.Offset)
+		assert.Equal(t, 1, agg.MinDocCount)
+		assert.Equal(t, &client.ExtendedBounds{Min: from.UnixMilli(), Max: to.UnixMilli()}, agg.ExtendedBounds)
+	})
+
+	t.Run("works with auto interval", func(t *testing.T) {
+		agg := dateHistogramFor(t, `{ "interval": "auto", "timeZone": "Asia/Tokyo" }`)
+		assert.Equal(t, "$__interval", agg.Interval)
+		assert.Equal(t, "Asia/Tokyo", agg.TimeZone)
+	})
+}
+
 func Test_Field_property(t *testing.T) {
 	from := time.Date(2018, 5, 15, 17, 50, 0, 0, time.UTC)
 	to := time.Date(2018, 5, 15, 17, 55, 0, 0, time.UTC)

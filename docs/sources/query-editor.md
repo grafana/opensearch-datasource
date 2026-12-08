@@ -81,7 +81,7 @@ Bucket aggregations group documents into buckets for metric calculation:
 
 Each bucket aggregation has additional settings you can expand by clicking on the aggregation row:
 
-- **Date Histogram:** **Interval** (auto, 10s, 1m, 5m, 10m, 20m, 1h, 1d, or custom), **Min Doc Count**, **Trim Edges**, **Offset**.
+- **Date Histogram:** **Interval** (auto, 10s, 1m, 5m, 10m, 20m, 1h, 1d, or custom), **Min Doc Count**, **Trim Edges**, **Offset**, **Time Zone**.
 - **Terms:** **Order** (Top/Bottom), **Size**, **Min Doc Count**, **Order By** (Term value, Doc Count, or a metric), **Missing**, **Execution Hint**.
 - **Histogram:** **Interval** (numeric), **Min Doc Count**.
 - **Filters:** Custom Lucene queries per filter, each with an optional **Label**.

@@ -479,6 +479,12 @@ func addDateHistogramAgg(aggBuilder client.AggBuilder, bucketAgg *BucketAgg, tim
 			a.Offset = offset
 		}
 
+		if timeZone, err := bucketAgg.Settings.Get("timeZone").String(); err == nil {
+			if timeZone = strings.TrimSpace(timeZone); timeZone != "" && strings.ToLower(timeZone) != "utc" {
+				a.TimeZone = timeZone
+			}
+		}
+
 		if missing, err := bucketAgg.Settings.Get("missing").String(); err == nil {
 			a.Missing = &missing
 		}

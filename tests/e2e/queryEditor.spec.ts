@@ -6,6 +6,7 @@ import {
   exploreUrl,
   fieldFor,
   fieldNames,
+  FIXTURE_FROM_ISO,
   FIXTURE_LOG_COUNT,
   FIXTURE_TRACE_COUNT,
   isCloudRun,
@@ -161,6 +162,28 @@ test.describe('Query editor', () => {
       await responsePromise;
       expect(fieldNames(getBody())).toContain('Time');
       expect(rowCount(getBody())).toBeGreaterThan(0);
+    });
+
+    test('Metric: should align daily buckets to the configured Date Histogram time zone', async ({
+      page,
+      explorePage,
+    }) => {
+      const dailyBuckets = async (timeZone?: string) => {
+        const query = luceneQuery.metric();
+        query.bucketAggs = [
+          { id: '2', type: 'date_histogram', settings: { interval: '1d', ...(timeZone ? { timeZone } : {}) } },
+        ];
+        const { responsePromise, getBody } = waitForQueryDataResponseWithBody(explorePage);
+        await page.goto(exploreUrl(LOGS_DATASOURCE_UID, query));
+        await responsePromise;
+        const frames = (getBody()?.results?.A?.frames ?? []) as Array<{ data?: { values?: number[][] } }>;
+        return frames[0]?.data?.values?.[0] ?? [];
+      };
+
+      // The fixture window starts at 2026-06-01T00:00Z. A UTC day bucket starts exactly there.
+      expect((await dailyBuckets())[0]).toBe(Date.parse(FIXTURE_FROM_ISO));
+      // New York is UTC-4 in June, so its day containing that instant starts at 04:00Z the day before.
+      expect((await dailyBuckets('America/New_York'))[0]).toBe(Date.parse('2026-05-31T04:00:00.000Z'));
     });
 
     test('Raw Data: should narrow the result set with a Lucene filter', async ({ page, explorePage }) => {

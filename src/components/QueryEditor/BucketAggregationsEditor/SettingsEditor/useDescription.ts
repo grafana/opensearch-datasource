@@ -81,6 +81,11 @@ export const useDescription = (bucketAgg: BucketAggregation): string => {
         description += `, Trim edges: ${trimEdges}`;
       }
 
+      const timeZone = bucketAgg.settings?.timeZone;
+      if (timeZone && timeZone.toLowerCase() !== 'utc') {
+        description += `, Time Zone: ${timeZone}`;
+      }
+
       return description;
     }
 
