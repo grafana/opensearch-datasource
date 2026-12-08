@@ -57,7 +57,7 @@
       "id": "plugin_sdk_settings.httpHeaders",
       "key": "httpHeaders",
       "label": "Custom HTTP Headers",
-      "description": "Additional headers sent with requests. Store each name in jsonData.httpHeaderNameN and its value in secureJsonData.httpHeaderValueN, starting at 1.",
+      "description": "Additional headers sent with requests. Store each name in jsonData.httpHeaderNameN and its value in secureJsonData.httpHeaderValueN, starting at 1 and numbering subsequent pairs consecutively.",
       "valueType": "array",
       "target": "jsonData",
       "role": "http.header",
@@ -637,7 +637,7 @@
       "id": "jsonData_version",
       "key": "version",
       "label": "Version",
-      "description": "Cluster version used to build queries. The editor reads the full major.minor.patch version, including optional prerelease and build identifiers. Use 1.0.0 for Serverless. Elasticsearch versions 7.11.0 and later are unsupported.",
+      "description": "Cluster version used to build queries. The editor reads the full major.minor.patch version, including optional prerelease and build identifiers. Supply the cluster's actual version for a provisioned cluster, or use 1.0.0 for Serverless. Elasticsearch versions 7.11.0 and later are unsupported.",
       "valueType": "string",
       "target": "jsonData",
       "required": true,
@@ -843,7 +843,7 @@
       "id": "jsonData_dialTimeout",
       "key": "dialTimeout",
       "label": "Dial timeout",
-      "description": "Time in whole seconds to establish an HTTP connection. Zero disables the dial timeout.",
+      "description": "Time in whole seconds to establish an HTTP connection. Zero disables the dial timeout. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 10,
@@ -863,7 +863,7 @@
       "id": "jsonData_httpKeepAlive",
       "key": "httpKeepAlive",
       "label": "HTTP keep-alive interval",
-      "description": "TCP keep-alive interval in whole seconds for HTTP connections. Zero uses the dialer default. A negative value disables keep-alive probes.",
+      "description": "TCP keep-alive interval in whole seconds for HTTP connections. Zero uses the dialer default. A negative value disables keep-alive probes. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 30,
@@ -879,7 +879,7 @@
       "id": "jsonData_httpTLSHandshakeTimeout",
       "key": "httpTLSHandshakeTimeout",
       "label": "TLS handshake timeout",
-      "description": "Time in whole seconds allowed for the TLS handshake. Zero disables the handshake timeout.",
+      "description": "Time in whole seconds allowed for the TLS handshake. Zero disables the handshake timeout. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 10,
@@ -899,7 +899,7 @@
       "id": "jsonData_httpExpectContinueTimeout",
       "key": "httpExpectContinueTimeout",
       "label": "Expect-continue timeout",
-      "description": "Time in whole seconds to wait for HTTP 100 Continue. A value of zero or less sends the request body immediately.",
+      "description": "Time in whole seconds to wait for HTTP 100 Continue. A value of zero or less sends the request body immediately. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 1,
@@ -915,7 +915,7 @@
       "id": "jsonData_httpMaxConnsPerHost",
       "key": "httpMaxConnsPerHost",
       "label": "Maximum connections per host",
-      "description": "Maximum total connections per host as a whole number. A value of zero or less allows unlimited connections.",
+      "description": "Maximum total connections per host as a whole number. A value of zero or less allows unlimited connections. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 0,
@@ -931,7 +931,7 @@
       "id": "jsonData_httpMaxIdleConns",
       "key": "httpMaxIdleConns",
       "label": "Maximum idle connections",
-      "description": "Maximum idle HTTP connections across all hosts as a whole number. Zero removes this limit. A negative value evicts idle connections as they are returned to the pool.",
+      "description": "Maximum idle HTTP connections across all hosts as a whole number. Zero removes this limit. A negative value evicts idle connections as they are returned to the pool. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 100,
@@ -947,7 +947,7 @@
       "id": "jsonData_httpMaxIdleConnsPerHost",
       "key": "httpMaxIdleConnsPerHost",
       "label": "Maximum idle connections per host",
-      "description": "Maximum idle connections per host as a whole number. Zero uses the HTTP transport default. A negative value disables idle connection reuse.",
+      "description": "Maximum idle connections per host as a whole number. Zero uses the HTTP transport default. A negative value disables idle connection reuse. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 100,
@@ -963,7 +963,7 @@
       "id": "jsonData_httpIdleConnTimeout",
       "key": "httpIdleConnTimeout",
       "label": "Idle connection timeout",
-      "description": "Maximum whole seconds an HTTP connection can remain idle. A value of zero or less disables the idle timeout.",
+      "description": "Maximum whole seconds an HTTP connection can remain idle. A value of zero or less disables the idle timeout. Backend-only setting; not exposed in the config editor.",
       "valueType": "number",
       "target": "jsonData",
       "defaultValue": 90,
@@ -1106,19 +1106,7 @@
       "tags": [
         "llm"
       ],
-      "msg": "Supply url, jsonData.flavor, jsonData.version and jsonData.timeField for every connection. Use proxy access for backend queries and resource requests. When connecting directly to Amazon OpenSearch Serverless, set jsonData.serverless=true, jsonData.sigV4Auth=true, jsonData.flavor=opensearch and jsonData.version=1.0.0. For a provisioned cluster, supply its actual version. Store the index in jsonData.database."
-    },
-    {
-      "tags": [
-        "llm"
-      ],
       "msg": "Use sigV4-prefixed keys for AWS authentication. Select a provider allowed by the Grafana instance. Set the signing region even when the AWS SDK supplies credentials. For Grafana Assume Role, supply the customer role ARN and let Grafana manage its external ID."
-    },
-    {
-      "tags": [
-        "llm"
-      ],
-      "msg": "For provisioning, use secureJsonData for passwords, certificates, tokens and AWS keys. For a custom header, pair jsonData.httpHeaderName1 with secureJsonData.httpHeaderValue1 and number subsequent pairs consecutively. On an existing data source, secureJsonFields reports which secrets are set."
     }
   ]
 }

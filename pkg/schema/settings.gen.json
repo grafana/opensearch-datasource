@@ -67,7 +67,7 @@
             "type": "string"
           },
           "dialTimeout": {
-            "description": "Time in whole seconds to establish an HTTP connection. Zero disables the dial timeout.",
+            "description": "Time in whole seconds to establish an HTTP connection. Zero disables the dial timeout. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 10,
             "minimum": 0
@@ -87,12 +87,12 @@
             "x-dsconfig-depends-on": "jsonData_serverless != true"
           },
           "httpExpectContinueTimeout": {
-            "description": "Time in whole seconds to wait for HTTP 100 Continue. A value of zero or less sends the request body immediately.",
+            "description": "Time in whole seconds to wait for HTTP 100 Continue. A value of zero or less sends the request body immediately. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 1
           },
           "httpHeaders": {
-            "description": "Additional headers sent with requests. Store each name in jsonData.httpHeaderNameN and its value in secureJsonData.httpHeaderValueN, starting at 1.",
+            "description": "Additional headers sent with requests. Store each name in jsonData.httpHeaderNameN and its value in secureJsonData.httpHeaderValueN, starting at 1 and numbering subsequent pairs consecutively.",
             "type": "array",
             "items": {
               "type": "object",
@@ -112,32 +112,32 @@
             "x-dsconfig-depends-on": "plugin_sdk_settings.access != 'direct'"
           },
           "httpIdleConnTimeout": {
-            "description": "Maximum whole seconds an HTTP connection can remain idle. A value of zero or less disables the idle timeout.",
+            "description": "Maximum whole seconds an HTTP connection can remain idle. A value of zero or less disables the idle timeout. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 90
           },
           "httpKeepAlive": {
-            "description": "TCP keep-alive interval in whole seconds for HTTP connections. Zero uses the dialer default. A negative value disables keep-alive probes.",
+            "description": "TCP keep-alive interval in whole seconds for HTTP connections. Zero uses the dialer default. A negative value disables keep-alive probes. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 30
           },
           "httpMaxConnsPerHost": {
-            "description": "Maximum total connections per host as a whole number. A value of zero or less allows unlimited connections.",
+            "description": "Maximum total connections per host as a whole number. A value of zero or less allows unlimited connections. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 0
           },
           "httpMaxIdleConns": {
-            "description": "Maximum idle HTTP connections across all hosts as a whole number. Zero removes this limit. A negative value evicts idle connections as they are returned to the pool.",
+            "description": "Maximum idle HTTP connections across all hosts as a whole number. Zero removes this limit. A negative value evicts idle connections as they are returned to the pool. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 100
           },
           "httpMaxIdleConnsPerHost": {
-            "description": "Maximum idle connections per host as a whole number. Zero uses the HTTP transport default. A negative value disables idle connection reuse.",
+            "description": "Maximum idle connections per host as a whole number. Zero uses the HTTP transport default. A negative value disables idle connection reuse. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 100
           },
           "httpTLSHandshakeTimeout": {
-            "description": "Time in whole seconds allowed for the TLS handshake. Zero disables the handshake timeout.",
+            "description": "Time in whole seconds allowed for the TLS handshake. Zero disables the handshake timeout. Backend-only setting; not exposed in the config editor.",
             "type": "number",
             "default": 10,
             "minimum": 0
@@ -300,7 +300,7 @@
             "x-dsconfig-depends-on": "plugin_sdk_settings.access != 'direct'"
           },
           "version": {
-            "description": "Cluster version used to build queries. The editor reads the full major.minor.patch version, including optional prerelease and build identifiers. Use 1.0.0 for Serverless. Elasticsearch versions 7.11.0 and later are unsupported.",
+            "description": "Cluster version used to build queries. The editor reads the full major.minor.patch version, including optional prerelease and build identifiers. Supply the cluster's actual version for a provisioned cluster, or use 1.0.0 for Serverless. Elasticsearch versions 7.11.0 and later are unsupported.",
             "type": "string",
             "pattern": "^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
             "x-dsconfig-depends-on": "jsonData_serverless != true"
