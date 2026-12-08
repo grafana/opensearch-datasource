@@ -16,7 +16,7 @@ import {
 import _ from 'lodash';
 import { enhanceDataFrame, OpenSearchDatasource } from './opensearchDatasource';
 import { DataSourceWithBackend } from '@grafana/runtime';
-import { Flavor, OpenSearchOptions, OpenSearchQuery, QueryType } from './types';
+import { Flavor, LuceneQueryType, OpenSearchOptions, OpenSearchQuery, QueryType } from './types';
 import { DateHistogram, Filters } from './components/QueryEditor/BucketAggregationsEditor/aggregations';
 import { matchers } from './dependencies/matchers';
 import { firstValueFrom, lastValueFrom, of } from 'rxjs';
@@ -1199,6 +1199,117 @@ describe('OpenSearchDatasource', function (this: any) {
           }
         )
       ).toEqual(undefined);
+    });
+  });
+
+  describe('logs sample', () => {
+    let ds: OpenSearchDatasource;
+    beforeEach(() => {
+      createDatasource({
+        url: OPENSEARCH_MOCK_URL,
+        jsonData: { database: '[asd-]YYYY.MM.DD', interval: 'Daily', version: '1.0.0' } as OpenSearchOptions,
+      } as DataSourceInstanceSettings<OpenSearchOptions>);
+      ds = ctx.ds;
+    });
+
+    const metricQuery: OpenSearchQuery = {
+      refId: 'A',
+      query: 'foo="bar"',
+      metrics: [{ type: 'count', id: '1' }],
+      bucketAggs: [{ type: 'date_histogram', id: '2', field: '@timestamp' }],
+    };
+
+    it('supports both logs volume and logs sample', () => {
+      expect(ds.getSupportedSupplementaryQueryTypes()).toEqual([
+        SupplementaryQueryType.LogsVolume,
+        SupplementaryQueryType.LogsSample,
+      ]);
+    });
+
+    it('returns a logs query keeping the query string and with the limit for a metric query', () => {
+      expect(ds.getSupplementaryQuery({ type: SupplementaryQueryType.LogsSample, limit: 100 }, metricQuery)).toEqual({
+        refId: 'log-sample-A',
+        query: 'foo="bar"',
+        queryType: QueryType.Lucene,
+        luceneQueryType: LuceneQueryType.Logs,
+        metrics: [{ type: 'logs', id: '1', settings: { size: '100' } }],
+        bucketAggs: [],
+        timeField: '@timestamp',
+      });
+    });
+
+    it('does not set a size when no limit is given', () => {
+      const result = ds.getSupplementaryQuery({ type: SupplementaryQueryType.LogsSample }, metricQuery);
+      expect(result?.metrics).toEqual([{ type: 'logs', id: '1' }]);
+    });
+
+    it('keeps the index override of the metric query', () => {
+      const result = ds.getSupplementaryQuery(
+        { type: SupplementaryQueryType.LogsSample, limit: 100 },
+        { ...metricQuery, index: 'other-index' }
+      );
+      expect(result?.index).toBe('other-index');
+    });
+
+    it('uses the configured time field', () => {
+      createDatasource({
+        url: OPENSEARCH_MOCK_URL,
+        jsonData: { database: 'x', timeField: 'ts', version: '1.0.0' } as OpenSearchOptions,
+      } as DataSourceInstanceSettings<OpenSearchOptions>);
+      const result = ctx.ds.getSupplementaryQuery({ type: SupplementaryQueryType.LogsSample, limit: 100 }, metricQuery);
+      expect(result?.timeField).toBe('ts');
+    });
+
+    it.each([
+      ['a logs query', { ...metricQuery, metrics: [{ type: 'logs', id: '1' }], bucketAggs: [] }],
+      ['a raw data query', { ...metricQuery, metrics: [{ type: 'raw_data', id: '1' }], bucketAggs: [] }],
+      ['a raw document query', { ...metricQuery, metrics: [{ type: 'raw_document', id: '1' }], bucketAggs: [] }],
+      ['a traces query', { ...metricQuery, luceneQueryType: LuceneQueryType.Traces }],
+      [
+        'a metric query not grouped by date',
+        { ...metricQuery, bucketAggs: [{ type: 'terms', id: '2', field: 'host' }] },
+      ],
+      ['a hidden metric query', { ...metricQuery, hide: true }],
+      ['a PPL query', { refId: 'A', query: 'source = logs', queryType: QueryType.PPL, format: 'time_series' as const }],
+    ] as Array<[string, OpenSearchQuery]>)('does not return a logs sample for %s', (_name, query) => {
+      expect(ds.getSupplementaryQuery({ type: SupplementaryQueryType.LogsSample, limit: 100 }, query)).toBeUndefined();
+    });
+
+    it('builds a logs sample request with a limit of 100 only for the suitable targets', () => {
+      const logsQuery: OpenSearchQuery = {
+        refId: 'B',
+        query: '',
+        metrics: [{ type: 'logs', id: '1' }],
+        bucketAggs: [],
+      };
+      const request = { targets: [metricQuery, logsQuery], app: 'explore' } as DataQueryRequest<OpenSearchQuery>;
+
+      const result = ds.getSupplementaryRequest(SupplementaryQueryType.LogsSample, request);
+
+      expect(result?.targets).toHaveLength(1);
+      expect(result?.targets[0].refId).toBe('log-sample-A');
+      expect(result?.targets[0].metrics).toEqual([{ type: 'logs', id: '1', settings: { size: '100' } }]);
+      expect(result?.app).toBe('explore');
+      // the original request is not mutated
+      expect(request.targets).toEqual([metricQuery, logsQuery]);
+    });
+
+    it('returns no logs sample request when no target is suitable', () => {
+      const logsQuery: OpenSearchQuery = {
+        refId: 'B',
+        query: '',
+        metrics: [{ type: 'logs', id: '1' }],
+        bucketAggs: [],
+      };
+      expect(
+        ds.getSupplementaryRequest(SupplementaryQueryType.LogsSample, {
+          targets: [logsQuery],
+        } as DataQueryRequest<OpenSearchQuery>)
+      ).toBeUndefined();
+    });
+
+    it('still builds logs volume only for logs queries', () => {
+      expect(ds.getSupplementaryQuery({ type: SupplementaryQueryType.LogsVolume }, metricQuery)).toBeUndefined();
     });
   });
 
