@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased (major)
+
+- Show the `Logs sample` panel in Explore for Lucene Metric queries in [#1253](https://github.com/grafana/opensearch-datasource/pull/1253)
+
 ## 2.34.9
 
 - Fix chained OpenSearch query variables in dashboard tabs so they use the selected values of other variables in the same tab [#1245](https://github.com/grafana/opensearch-datasource/pull/1245).
