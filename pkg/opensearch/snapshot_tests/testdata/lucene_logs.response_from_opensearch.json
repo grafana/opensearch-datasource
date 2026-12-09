@@ -64,7 +64,15 @@
             "sort": [
               1681063989000,
               13012
-            ]
+            ],
+            "highlight": {
+              "FlightDelayType": [
+                "@HIGHLIGHT@Carrier@/HIGHLIGHT@ @HIGHLIGHT@Delay@/HIGHLIGHT@"
+              ],
+              "Carrier": [
+                "@HIGHLIGHT@OpenSearch-Air@/HIGHLIGHT@"
+              ]
+            }
           },
           {
             "_index": "opensearch_dashboards_sample_data_flights",
@@ -113,7 +121,12 @@
             "sort": [
               1681059421000,
               12892
-            ]
+            ],
+            "highlight": {
+              "Carrier": [
+                "@HIGHLIGHT@OpenSearch-Air@/HIGHLIGHT@"
+              ]
+            }
           },
           {
             "_index": "opensearch_dashboards_sample_data_flights",
@@ -162,7 +175,12 @@
             "sort": [
               1681043272000,
               12998
-            ]
+            ],
+            "highlight": {
+              "FlightDelayType": [
+                "@HIGHLIGHT@Carrier@/HIGHLIGHT@ @HIGHLIGHT@Delay@/HIGHLIGHT@"
+              ]
+            }
           },
           {
             "_index": "opensearch_dashboards_sample_data_flights",

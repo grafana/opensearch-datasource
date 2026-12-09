@@ -184,6 +184,26 @@ test.describe('Query editor', () => {
       expect(rowCount(getBody())).toBe(FIXTURE_LOG_COUNT);
     });
 
+    test('Logs: should return the matched search terms for highlighting', async ({ page, explorePage }) => {
+      const { responsePromise, getBody } = waitForQueryDataResponseWithBody(explorePage);
+      await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.logs('payments AND completed OR nothing')));
+      await responsePromise;
+      const frames = (getBody()?.results?.A?.frames ?? []) as Array<{
+        schema?: { meta?: { custom?: { searchWords?: string[] } } };
+      }>;
+      expect(frames[0]?.schema?.meta?.custom?.searchWords).toEqual(['completed', 'payments']);
+    });
+
+    test('Logs: should not return search terms for an empty query', async ({ page, explorePage }) => {
+      const { responsePromise, getBody } = waitForQueryDataResponseWithBody(explorePage);
+      await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.logs()));
+      await responsePromise;
+      const frames = (getBody()?.results?.A?.frames ?? []) as Array<{
+        schema?: { meta?: { custom?: { searchWords?: string[] } } };
+      }>;
+      expect(frames[0]?.schema?.meta?.custom?.searchWords).toBeUndefined();
+    });
+
     test('Raw Document: should return every fixture document', async ({ page, explorePage }) => {
       const { responsePromise, getBody } = waitForQueryDataResponseWithBody(explorePage);
       await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.rawDocument()));

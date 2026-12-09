@@ -1829,6 +1829,72 @@ func TestProcessLogsResponse_log_query_with_nested_fields(t *testing.T) {
 	}
 }
 
+func TestProcessLogsResponse_searchWords(t *testing.T) {
+	targets := []tsdbQuery{{
+		refId: "A",
+		body: `{
+			"refId": "A",
+			"timeField": "@timestamp",
+			"metrics": [{ "type": "logs", "id": "2" }],
+			"bucketAggs": [],
+			"query": "payments OR completed"
+		}`,
+	}}
+
+	run := func(t *testing.T, hits string) any {
+		t.Helper()
+		response := `{ "responses": [{ "status": 200, "aggregations": {}, "hits": { "total": { "value": 3, "relation": "eq" }, "hits": [` + hits + `] } }] }`
+		rp, err := newResponseParserForTest(targets, response, nil, client.ConfiguredFields{TimeField: "@timestamp"}, nil)
+		require.NoError(t, err)
+		result, err := rp.parseResponse()
+		require.NoError(t, err)
+		require.Len(t, result.Responses["A"].Frames, 1)
+		custom, ok := result.Responses["A"].Frames[0].Meta.Custom.(map[string]any)
+		require.True(t, ok)
+		return custom["searchWords"]
+	}
+
+	t.Run("collects the sorted, de-duplicated words marked in every field of every hit", func(t *testing.T) {
+		words := run(t, `
+			{ "_id": "1", "_source": { "@timestamp": "2024-01-01T00:00:00Z", "message": "error: payments failed" },
+			  "highlight": { "message": ["error: @HIGHLIGHT@payments@/HIGHLIGHT@ failed"], "service": ["@HIGHLIGHT@payments@/HIGHLIGHT@"] } },
+			{ "_id": "2", "_source": { "@timestamp": "2024-01-01T00:00:01Z", "message": "payments completed" },
+			  "highlight": { "message": ["@HIGHLIGHT@payments@/HIGHLIGHT@ @HIGHLIGHT@completed@/HIGHLIGHT@"], "service": ["@HIGHLIGHT@payments@/HIGHLIGHT@"] } },
+			{ "_id": "3", "_source": { "@timestamp": "2024-01-01T00:00:02Z", "message": "checkout completed" },
+			  "highlight": { "message": ["checkout @HIGHLIGHT@completed@/HIGHLIGHT@"] }}`)
+		assert.Equal(t, []string{"completed", "payments"}, words)
+	})
+
+	t.Run("omits searchWords when nothing is highlighted", func(t *testing.T) {
+		words := run(t, `{ "_id": "1", "_source": { "@timestamp": "2024-01-01T00:00:00Z", "message": "nothing to see here" } }`)
+		assert.Nil(t, words)
+	})
+
+	t.Run("returns searchWords even when the response has no total", func(t *testing.T) {
+		response := `{ "responses": [{ "status": 200, "aggregations": {}, "hits": { "hits": [
+			{ "_id": "1", "_source": { "@timestamp": "2024-01-01T00:00:00Z", "message": "checkout completed" }, "highlight": { "message": ["checkout @HIGHLIGHT@completed@/HIGHLIGHT@"] } }
+		] } }] }`
+		rp, err := newResponseParserForTest(targets, response, nil, client.ConfiguredFields{TimeField: "@timestamp"}, nil)
+		require.NoError(t, err)
+		result, err := rp.parseResponse()
+		require.NoError(t, err)
+		require.Len(t, result.Responses["A"].Frames, 1)
+		assert.Equal(t, map[string]any{"searchWords": []string{"completed"}}, result.Responses["A"].Frames[0].Meta.Custom)
+	})
+
+	t.Run("does not add a highlight column to the frame", func(t *testing.T) {
+		response := `{ "responses": [{ "status": 200, "aggregations": {}, "hits": { "hits": [
+			{ "_id": "1", "_source": { "@timestamp": "2024-01-01T00:00:00Z", "message": "checkout completed" }, "highlight": { "message": ["checkout @HIGHLIGHT@completed@/HIGHLIGHT@"] } } ] } }] }`
+		rp, err := newResponseParserForTest(targets, response, nil, client.ConfiguredFields{TimeField: "@timestamp"}, nil)
+		require.NoError(t, err)
+		result, err := rp.parseResponse()
+		require.NoError(t, err)
+		for _, f := range result.Responses["A"].Frames[0].Fields {
+			assert.NotEqual(t, "highlight", f.Name)
+		}
+	})
+}
+
 func Test_getTimestamp(t *testing.T) {
 	/*
 		First look for time in fields:
