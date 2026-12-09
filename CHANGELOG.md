@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased (minor)
+
+- Highlight search terms in Lucene Logs query results in [#1255](https://github.com/grafana/opensearch-datasource/pull/1255)
+
 ## 2.34.9
 
 - Fix chained OpenSearch query variables in dashboard tabs so they use the selected values of other variables in the same tab [#1245](https://github.com/grafana/opensearch-datasource/pull/1245).
