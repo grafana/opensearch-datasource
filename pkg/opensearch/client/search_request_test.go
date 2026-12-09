@@ -227,6 +227,26 @@ func TestSearchRequest(t *testing.T) {
 				})
 			})
 		})
+
+		t.Run("When adding highlight, When building search request", func(t *testing.T) {
+			b := NewSearchRequestBuilder(OpenSearch, version, tsdb.Interval{Value: 15 * time.Second, Text: "15s"})
+			b.AddHighlight()
+
+			_, err := b.Build()
+			assert.NoError(t, err)
+
+			t.Run("Should have highlight", func(t *testing.T) {
+				highlight, ok := b.customProps["highlight"].(map[string]any)
+				assert.True(t, ok)
+				assert.Len(t, highlight["fields"].(map[string]any), 1)
+				assert.Equal(t, map[string]any{}, highlight["fields"].(map[string]any)["*"])
+				assert.Len(t, highlight["pre_tags"].([]string), 1)
+				assert.Equal(t, "@HIGHLIGHT@", highlight["pre_tags"].([]string)[0])
+				assert.Len(t, highlight["post_tags"].([]string), 1)
+				assert.Equal(t, "@/HIGHLIGHT@", highlight["post_tags"].([]string)[0])
+				assert.Equal(t, 2147483647, highlight["fragment_size"])
+			})
+		})
 	})
 
 	t.Run("Given new search request builder for Elasticsearch 2.0.0", func(t *testing.T) {
