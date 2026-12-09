@@ -186,7 +186,7 @@ test.describe('Query editor', () => {
 
     test('Logs: should return the matched search terms for highlighting', async ({ page, explorePage }) => {
       const { responsePromise, getBody } = waitForQueryDataResponseWithBody(explorePage);
-      await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.logs('payments AND completed OR nothingtoseehere')));
+      await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.logs('payments AND completed OR nothing')));
       await responsePromise;
       const frames = (getBody()?.results?.A?.frames ?? []) as Array<{
         schema?: { meta?: { custom?: { searchWords?: string[] } } };
