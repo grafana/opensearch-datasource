@@ -843,9 +843,11 @@ export class OpenSearchDatasource
       const buckets = res.responses[0].aggregations['1'].buckets;
       return _.map(buckets, (bucket) => {
         const keyString = String(bucket.key);
+        // Boolean terms aggregations return key 0/1; the Lucene filter needs true/false (key_as_string)
+        const isBoolean = bucket.key_as_string === 'true' || bucket.key_as_string === 'false';
         return {
           text: bucket.key_as_string || keyString,
-          value: isTagValueQuery ? keyString : bucket.key,
+          value: isTagValueQuery ? (isBoolean ? bucket.key_as_string : keyString) : bucket.key,
         };
       });
     });
