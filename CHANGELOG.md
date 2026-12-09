@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased (major)
+## Unreleased (minor)
 
 - Show the `Logs sample` panel in Explore for Lucene Metric queries in [#1253](https://github.com/grafana/opensearch-datasource/pull/1253)
 
