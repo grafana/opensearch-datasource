@@ -35,6 +35,7 @@ import {
 import {
   DataLinkConfig,
   Flavor,
+  LuceneQueryType,
   OpenSearchAnnotationQuery,
   OpenSearchIndex,
   OpenSearchOptions,
@@ -54,7 +55,7 @@ import {
 import { gte, lt, satisfies, valid } from 'semver';
 import { OpenSearchAnnotationsQueryEditor } from './components/QueryEditor/AnnotationQueryEditor';
 import { trackQuery } from 'tracking';
-import { enhanceDataFramesWithDataLinks, joinIndexPath, memoizeAsync, sha256 } from 'utils';
+import { enhanceDataFramesWithDataLinks, isTimeSeriesQuery, joinIndexPath, memoizeAsync, sha256 } from 'utils';
 import { AVAILABLE_FLAVORS, Version } from 'configuration/utils';
 import {
   PPLQueryHasFilter,
@@ -70,6 +71,8 @@ import { PPLCompletionItemProvider } from 'language/ppl/completion/PPLCompletion
 // custom fields can start with underscores, therefore is not safe to exclude anything that starts with one.
 const META_FIELDS = ['_index', '_type', '_id', '_source', '_size', '_field_names', '_ignored', '_routing', '_meta'];
 export const REF_ID_STARTER_LOG_VOLUME = 'log-volume-';
+export const REF_ID_STARTER_LOG_SAMPLE = 'log-sample-';
+const LOGS_SAMPLE_LIMIT = 100;
 
 export class OpenSearchDatasource
   extends DataSourceWithBackend<OpenSearchQuery, OpenSearchOptions>
@@ -163,6 +166,27 @@ export class OpenSearchDatasource
     return { ...logsVolumeRequest, targets };
   }
 
+  /**
+   * Private method used in the `getSupplementaryRequest` for DataSourceWithSupplementaryQueriesSupport, specifically for Logs sample queries.
+   * @returns A DataQueryRequest or undefined if no suitable queries are found.
+   */
+  private getLogsSampleDataProvider(
+    request: DataQueryRequest<OpenSearchQuery>
+  ): DataQueryRequest<OpenSearchQuery> | undefined {
+    const logsSampleRequest = _.cloneDeep(request);
+    const targets = logsSampleRequest.targets
+      .map((target) =>
+        this.getSupplementaryQuery({ type: SupplementaryQueryType.LogsSample, limit: LOGS_SAMPLE_LIMIT }, target)
+      )
+      .filter((query): query is OpenSearchQuery => !!query);
+
+    if (!targets.length) {
+      return undefined;
+    }
+
+    return { ...logsSampleRequest, targets };
+  }
+
   getSupplementaryRequest(
     type: SupplementaryQueryType,
     request: DataQueryRequest<OpenSearchQuery>
@@ -170,6 +194,8 @@ export class OpenSearchDatasource
     switch (type) {
       case SupplementaryQueryType.LogsVolume:
         return this.getLogsVolumeDataProvider(request);
+      case SupplementaryQueryType.LogsSample:
+        return this.getLogsSampleDataProvider(request);
       default:
         return undefined;
     }
@@ -181,7 +207,7 @@ export class OpenSearchDatasource
    * @returns An array of supported supplementary query types.
    */
   getSupportedSupplementaryQueryTypes(): SupplementaryQueryType[] {
-    return [SupplementaryQueryType.LogsVolume];
+    return [SupplementaryQueryType.LogsVolume, SupplementaryQueryType.LogsSample];
   }
 
   /**
@@ -200,17 +226,25 @@ export class OpenSearchDatasource
 
     const isPPLLogQuery = isPPL && query.format === 'logs';
 
-    if (!isLuceneLogQuery && !isPPLLogQuery) {
-      return undefined;
-    }
-
     switch (options.type) {
-      case SupplementaryQueryType.LogsVolume:
-        if (query.queryType === QueryType.PPL) {
+      case SupplementaryQueryType.LogsVolume: {
+        if (!isLuceneLogQuery && !isPPLLogQuery) {
+          return undefined;
+        }
+
+        if (isPPL) {
           return this.buildPPLLogsVolumeQuery(query);
         }
 
         return this.buildLuceneLogsVolumeQuery(query);
+      }
+
+      case SupplementaryQueryType.LogsSample:
+        if (isPPL || !isTimeSeriesQuery(query)) {
+          return undefined;
+        }
+
+        return this.buildLuceneLogsSampleQuery(query, options.limit);
 
       default:
         return undefined;
@@ -253,6 +287,20 @@ export class OpenSearchDatasource
       metrics: [{ type: 'count', id: '1' }],
       timeField,
       bucketAggs,
+    };
+  }
+
+  private buildLuceneLogsSampleQuery(query: OpenSearchQuery, limit?: number): OpenSearchQuery {
+    return {
+      refId: `${REF_ID_STARTER_LOG_SAMPLE}${query.refId}`,
+      query: query.query,
+      queryType: QueryType.Lucene,
+      luceneQueryType: LuceneQueryType.Logs,
+      metrics: [{ type: 'logs', id: '1', ...(limit ? { settings: { size: limit.toString() } } : {}) }],
+      bucketAggs: [],
+      timeField: this.timeField ?? '@timestamp',
+      // Query the same index as the metric query when it overrides the data source's index
+      ...(query.index ? { index: query.index } : {}),
     };
   }
 
