@@ -1,4 +1,5 @@
-import { InlineField, Input, Select } from '@grafana/ui';
+import { InternalTimeZones } from '@grafana/data';
+import { InlineField, Input, Select, TimeZonePicker } from '@grafana/ui';
 import React, { ComponentProps } from 'react';
 import { useDispatch } from '../../../../hooks/useStatelessReducer';
 import { SettingsEditorContainer } from '../../SettingsEditorContainer';
@@ -180,6 +181,27 @@ export const SettingsEditor = ({ bucketAgg }: Props) => {
               }
               defaultValue={
                 bucketAgg.settings?.offset || bucketAggregationConfig[bucketAgg.type].defaultSettings?.offset
+              }
+            />
+          </InlineField>
+
+          <InlineField
+            label="Time Zone"
+            {...inlineFieldProps}
+            tooltip="The time zone used to calculate bucket boundaries, so that daily, weekly and monthly buckets line up with local days. Defaults to UTC."
+          >
+            <TimeZonePicker
+              inputId="date-histogram-time-zone"
+              value={bucketAgg.settings?.timeZone || bucketAggregationConfig[bucketAgg.type].defaultSettings?.timeZone}
+              includeInternal={[InternalTimeZones.utc]}
+              onChange={(timeZone) =>
+                dispatch(
+                  changeBucketAggregationSetting({
+                    bucketAgg,
+                    settingName: 'timeZone',
+                    newValue: timeZone ?? InternalTimeZones.utc,
+                  })
+                )
               }
             />
           </InlineField>

@@ -1,4 +1,4 @@
-import { dateTime, dateMath } from '@grafana/data';
+import { dateTime, dateMath, InternalTimeZones } from '@grafana/data';
 import { gte, lt } from 'semver';
 import {
   Filters,
@@ -112,6 +112,10 @@ export class QueryBuilder {
 
     if (esAgg.interval === 'auto') {
       esAgg.interval = '$__interval';
+    }
+
+    if (settings.timeZone && settings.timeZone.toLowerCase() !== InternalTimeZones.utc) {
+      esAgg.time_zone = settings.timeZone;
     }
 
     return esAgg;

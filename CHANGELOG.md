@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased (minor)
+
+- Add a `Time Zone` setting for the Lucene Metric query editor's date histogram which aligns buckets with midnight in the chosen time zone in [#1254](https://github.com/grafana/opensearch-datasource/pull/1254)
+
 ## 2.34.9
 
 - Fix chained OpenSearch query variables in dashboard tabs so they use the selected values of other variables in the same tab [#1245](https://github.com/grafana/opensearch-datasource/pull/1245).
