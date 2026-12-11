@@ -8,6 +8,29 @@ import {
 } from './aggregations';
 import { defaultPipelineVariable } from './SettingsEditor/BucketScriptSettingsEditor/utils';
 
+export const siblingInnerStatOptions: Array<{ label: string; value: string }> = [
+  { label: 'Max', value: 'max' },
+  { label: 'Min', value: 'min' },
+  { label: 'Sum', value: 'sum' },
+  { label: 'Average', value: 'avg' },
+];
+
+export const SIBLING_INNER_STATS = siblingInnerStatOptions.map((o) => o.value);
+export const SIBLING_BUCKET_DEFAULT_LIMIT = 500;
+// Conservative cap just below OpenSearch's default search.max_buckets ceiling (65536),
+// which bounds the total buckets a request may create across all aggregations.
+export const SIBLING_BUCKET_MAX_LIMIT = 65535;
+
+export function clampSiblingBucketLimit(value?: string): number {
+  // Strict integer parse for parity with the backend's strconv.Atoi: partial
+  // numeric strings like "500abc", "1e3" or "50.5" fall back to the default.
+  const parsed = /^[+-]?\d+$/.test(value ?? '') ? Number(value) : NaN;
+  if (isNaN(parsed) || parsed < 1) {
+    return SIBLING_BUCKET_DEFAULT_LIMIT;
+  }
+  return Math.min(parsed, SIBLING_BUCKET_MAX_LIMIT);
+}
+
 export const metricAggregationConfig: MetricsConfiguration = {
   count: {
     label: 'Count',
@@ -234,6 +257,78 @@ export const metricAggregationConfig: MetricsConfiguration = {
     supportsInlineScript: false,
     hasMeta: false,
     defaults: {},
+  },
+  sum_bucket: {
+    label: 'Sum Bucket',
+    impliedLuceneQueryType: LuceneQueryType.Metric,
+    requiresField: true,
+    isPipelineAgg: false,
+    isSiblingPipelineAgg: true,
+    supportsMissing: false,
+    supportsMultipleBucketPaths: false,
+    hasSettings: true,
+    supportsInlineScript: false,
+    hasMeta: false,
+    defaults: {
+      settings: {
+        metric: 'max',
+        limit: String(SIBLING_BUCKET_DEFAULT_LIMIT),
+      },
+    },
+  },
+  max_bucket: {
+    label: 'Max Bucket',
+    impliedLuceneQueryType: LuceneQueryType.Metric,
+    requiresField: true,
+    isPipelineAgg: false,
+    isSiblingPipelineAgg: true,
+    supportsMissing: false,
+    supportsMultipleBucketPaths: false,
+    hasSettings: true,
+    supportsInlineScript: false,
+    hasMeta: false,
+    defaults: {
+      settings: {
+        metric: 'max',
+        limit: String(SIBLING_BUCKET_DEFAULT_LIMIT),
+      },
+    },
+  },
+  min_bucket: {
+    label: 'Min Bucket',
+    impliedLuceneQueryType: LuceneQueryType.Metric,
+    requiresField: true,
+    isPipelineAgg: false,
+    isSiblingPipelineAgg: true,
+    supportsMissing: false,
+    supportsMultipleBucketPaths: false,
+    hasSettings: true,
+    supportsInlineScript: false,
+    hasMeta: false,
+    defaults: {
+      settings: {
+        metric: 'max',
+        limit: String(SIBLING_BUCKET_DEFAULT_LIMIT),
+      },
+    },
+  },
+  avg_bucket: {
+    label: 'Average Bucket',
+    impliedLuceneQueryType: LuceneQueryType.Metric,
+    requiresField: true,
+    isPipelineAgg: false,
+    isSiblingPipelineAgg: true,
+    supportsMissing: false,
+    supportsMultipleBucketPaths: false,
+    hasSettings: true,
+    supportsInlineScript: false,
+    hasMeta: false,
+    defaults: {
+      settings: {
+        metric: 'max',
+        limit: String(SIBLING_BUCKET_DEFAULT_LIMIT),
+      },
+    },
   },
 };
 

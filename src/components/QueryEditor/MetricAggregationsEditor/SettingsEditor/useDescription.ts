@@ -1,5 +1,6 @@
 import { extendedStats } from '../../../../query_def';
 import { MetricAggregation } from '../aggregations';
+import { clampSiblingBucketLimit, SIBLING_INNER_STATS } from '../utils';
 
 const hasValue = (value: string) => (object: { value: string }) => object.value === value;
 
@@ -35,6 +36,20 @@ export const useDescription = (metric: MetricAggregation): string => {
       const order = metric.settings?.order || 'desc';
       description += `, Order: ${order}`;
       return description;
+    }
+
+    case 'sum_bucket':
+    case 'max_bucket':
+    case 'min_bucket':
+    case 'avg_bucket': {
+      // Show the effective values: query emission falls back to max for
+      // unknown inner stats and clamps the limit, so the description must
+      // not echo settings the query will not actually use.
+      const requested = metric.settings?.metric ?? '';
+      const inner = SIBLING_INNER_STATS.includes(requested) ? requested : 'max';
+      const groupBy = metric.settings?.groupBy || 'not set';
+      const limit = clampSiblingBucketLimit(metric.settings?.limit);
+      return `Metric: ${inner}, Group by: ${groupBy}, Limit: ${limit}`;
     }
 
     default:

@@ -1340,6 +1340,18 @@ func (rp *responseParser) getFieldName(series *data.Frame, target *Query, metric
 				metricName = "Unset"
 			}
 		}
+	} else if isSiblingPipelineAgg(metricType) {
+		metricID := valueField.Labels["metricId"]
+		for _, metric := range target.Metrics {
+			if metric.ID != metricID {
+				continue
+			}
+			metricName = siblingAggOuterName[metricType] + " of " + rp.getMetricName(siblingInnerStat(metric)) + " " + field
+			if groupBy := metric.Settings.Get("groupBy").MustString(); groupBy != "" {
+				metricName += " per " + groupBy
+			}
+			break
+		}
 	} else if field != "" {
 		metricName += " " + field
 	}
