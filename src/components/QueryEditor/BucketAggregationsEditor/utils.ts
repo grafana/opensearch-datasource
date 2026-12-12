@@ -5,6 +5,8 @@ import { describeMetric } from 'utils';
 import {
   ExtendedStatMetaType,
   ExtendedStats,
+  isPipelineAggregation,
+  isSiblingPipelineAggregation,
   MetricAggregation,
   Percentiles,
 } from '../MetricAggregationsEditor/aggregations';
@@ -131,6 +133,12 @@ function createOrderByOptionsForPercentiles(metric: Percentiles): OrderByOption[
  */
 export const createOrderByOptionsFromMetrics = (metrics: MetricAggregation[] = []): OrderByOption[] => {
   const metricOptions = metrics.flatMap((metric) => {
+    if (isPipelineAggregation(metric) || isSiblingPipelineAggregation(metric)) {
+      // OpenSearch rejects using pipeline aggregations and sibling pipeline aggregations for ordering. Regular
+      // pipeline aggregations are inside a histogram, which has many buckets per terms bucket, so there is no single
+      // value to sort by. Sibling pipeline aggregations are outside the terms buckets.
+      return [];
+    }
     if (metric.type === 'extended_stats') {
       return createOrderByOptionsForExtendedStats(metric);
     } else if (metric.type === 'percentiles') {
