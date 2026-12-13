@@ -12,6 +12,19 @@ export const applyTimeRangeToSQLQuery = (query: string, timeField: string, from:
   }
 
   const timeFilter = `\`${field}\` >= '${from}' AND \`${field}\` <= '${to}'`;
+  return addSQLCondition(trimmed, timeFilter);
+};
+
+/**
+ * Adds a condition to a SQL query as a WHERE condition.
+ *
+ * Lucene appends `key:"value"` with AND, which SQL does not accept: AND only
+ * joins conditions inside a WHERE clause. The condition is therefore added to
+ * the WHERE clause, or a new one is inserted before the first clause that has to
+ * follow it.
+ */
+export const addSQLCondition = (query: string, condition: string): string => {
+  const trimmed = normalizeSQLQuery(query);
 
   // A set operation combines the results of several queries, so every branch has
   // to be filtered on its own. The branches are handled separately and joined
@@ -19,14 +32,14 @@ export const applyTimeRangeToSQLQuery = (query: string, timeField: string, from:
   const branches = splitSetOperationBranches(trimmed);
   if (branches !== null) {
     const parts = branches.map((branch) =>
-      branch.separator === '' ? applyTimeRangeToSQLQuery(branch.query, timeField, from, to) : branch.separator
+      branch.separator === '' ? addSQLCondition(branch.query, condition) : branch.separator
     );
     return joinSetOperationBranches(parts);
   }
 
   const whereIdx = findTopLevelKeyword(trimmed, 'WHERE');
 
-  // A clause that has to follow the WHERE clause ends it, so the filter goes in
+  // A clause that has to follow the WHERE clause ends it, so the condition goes in
   // front of the first of them rather than at the end of the query. Adding it at
   // the end would put it after a GROUP BY, an ORDER BY or a LIMIT, which the
   // engine rejects with `Invalid SQL query`.
@@ -34,26 +47,26 @@ export const applyTimeRangeToSQLQuery = (query: string, timeField: string, from:
 
   if (whereIdx === -1) {
     const insertAt = clauseIdx === -1 ? beforeTrailingComment(trimmed) : clauseIdx;
-    return splice(trimmed, insertAt, `WHERE ${timeFilter}`);
+    return splice(trimmed, insertAt, `WHERE ${condition}`);
   }
 
   const endIdx = clauseIdx !== -1 && clauseIdx > whereIdx ? clauseIdx : beforeTrailingComment(trimmed);
-  const condition = trimmed.slice(whereIdx + 'WHERE'.length, endIdx);
+  const existing = trimmed.slice(whereIdx + 'WHERE'.length, endIdx);
 
   // `AND` binds tighter than `OR`, so the existing condition has to be grouped
-  // before the filter is added, or the filter would only apply to the last
+  // before the condition is added, or it would only apply to the last
   // branch of the OR. The parentheses close before a comment that ends the
   // condition: a line comment runs to the end of its line, so it would take the
   // closing parenthesis with it.
-  if (hasTopLevelOr(condition)) {
-    const closingIdx = beforeComment(condition);
-    const grouped = condition.slice(0, closingIdx).trim();
-    const comment = condition.slice(closingIdx).trim();
-    const groupedWithFilter = `(${grouped}) AND ${timeFilter}${comment === '' ? '' : ` ${comment}`}`;
-    return splice(trimmed, whereIdx, `WHERE ${groupedWithFilter}`, endIdx);
+  if (hasTopLevelOr(existing)) {
+    const closingIdx = beforeComment(existing);
+    const grouped = existing.slice(0, closingIdx).trim();
+    const comment = existing.slice(closingIdx).trim();
+    const groupedWithCondition = `(${grouped}) AND ${condition}${comment === '' ? '' : ` ${comment}`}`;
+    return splice(trimmed, whereIdx, `WHERE ${groupedWithCondition}`, endIdx);
   }
 
-  return splice(trimmed, endIdx, `AND ${timeFilter}`);
+  return splice(trimmed, endIdx, `AND ${condition}`);
 };
 
 /** The keywords that combine the results of several queries into one. */
@@ -72,7 +85,7 @@ interface SQLSetOperationBranch {
  * when the query has no set operation.
  */
 const splitSetOperationBranches = (query: string): SQLSetOperationBranch[] | null => {
-  const operators: { start: number; end: number; text: string }[] = [];
+  const operators: Array<{ start: number; end: number; text: string }> = [];
   let searchFrom = 0;
 
   for (;;) {
@@ -579,6 +592,34 @@ const skipComment = (query: string, at: number): number => {
     return close === -1 ? query.length : close + 2;
   }
   return at;
+}
+
+/**
+ * Replaces every comment in the query with spaces, keeping its length and its
+ * line breaks. A search over the result never matches comment text, and the
+ * offsets still point into the original query, so what is found can be removed
+ * from it without touching the comments.
+ */
+export const maskSQLComments = (query: string): string => {
+  let masked = '';
+  for (let i = 0; i < query.length; i++) {
+    // A comment marker inside a literal is not a comment, so the literal is
+    // copied as it is and the scan continues behind it.
+    const literalEnd = skipLiteral(query, i);
+    if (literalEnd !== i) {
+      masked += query.slice(i, literalEnd);
+      i = literalEnd - 1;
+      continue;
+    }
+    const commentEnd = skipComment(query, i);
+    if (commentEnd !== i) {
+      masked += query.slice(i, commentEnd).replace(/[^\n]/g, ' ');
+      i = commentEnd - 1;
+      continue;
+    }
+    masked += query[i];
+  }
+  return masked;
 };
 
 /** Returns the offset of the newline that ends the line the comment is on. */

@@ -2,6 +2,7 @@ import { isEqual } from 'lodash';
 import lucene, { AST, BinaryAST, LeftOnlyAST, NodeTerm } from 'lucene';
 
 import { AdHocVariableFilter, ToggleFilterAction, dateMath, dateTime } from '@grafana/data';
+import { addSQLCondition, maskSQLComments } from './language/sql/sqlQuery';
 
 type ModifierType = '' | '-';
 
@@ -304,63 +305,6 @@ export function PPLQueryHasFilter(query: string, filter: AdHocVariableFilter): b
   const adHocQuery: string = getAdHocPPLQuery(filter);
   return query.includes(adHocQuery);
 }
-/**
- * Finds the position of the first of the given keywords that appears at the top
- * level of the query, outside of a string literal and outside of parentheses.
- * A keyword inside a subquery or inside a literal is part of that construct and
- * not a clause of the query that is being modified.
- */
-function findTopLevelKeyword(query: string, keywords: string[]): number {
-  let depth = 0;
-  let quote: string | null = null;
-
-  for (let i = 0; i < query.length; i++) {
-    const char = query[i];
-
-    if (quote) {
-      if (char === quote) {
-        // A doubled quote is an escaped quote, not the end of the literal.
-        if (query[i + 1] === quote) {
-          i++;
-        } else {
-          quote = null;
-        }
-      }
-      continue;
-    }
-
-    if (char === "'" || char === '"' || char === '`') {
-      quote = char;
-      continue;
-    }
-    if (char === '(') {
-      depth++;
-      continue;
-    }
-    if (char === ')') {
-      depth--;
-      continue;
-    }
-    if (depth !== 0) {
-      continue;
-    }
-
-    const rest = query.slice(i).toUpperCase();
-    for (const keyword of keywords) {
-      if (!rest.startsWith(keyword)) {
-        continue;
-      }
-      const before = i === 0 ? ' ' : query[i - 1];
-      const after = query[i + keyword.length] ?? ' ';
-      if (/\s/.test(before) && /\s/.test(after)) {
-        return i;
-      }
-    }
-  }
-
-  return -1;
-}
-
 function sqlFilterValue(value: string): string {
   // A number is written as one, everything else is a string literal. A single
   // quote inside the value is escaped by doubling it.
@@ -368,7 +312,9 @@ function sqlFilterValue(value: string): string {
 }
 
 function getAdHocSQLCondition(filter: AdHocVariableFilter): string {
-  const key = `\`${filter.key}\``;
+  // A backtick inside the key is doubled, the way SQL escapes it inside a
+  // quoted identifier, so the key cannot end the identifier early.
+  const key = `\`${filter.key.replace(/`/g, '``')}\``;
   const value = sqlFilterValue(filter.value);
 
   switch (filter.operator) {
@@ -390,9 +336,11 @@ function getAdHocSQLCondition(filter: AdHocVariableFilter): string {
  * Adds an ad hoc filter to a SQL query as a WHERE condition.
  *
  * Lucene appends `key:"value"` with AND, which SQL does not accept: AND only
- * joins conditions inside a WHERE clause. The condition is therefore added to
- * the WHERE clause, or a new one is inserted before the first clause that has to
- * follow it.
+ * joins conditions inside a WHERE clause. The condition is therefore placed the
+ * way the time filter is: it joins the WHERE clause, a new clause is inserted
+ * before the clause that has to follow it, an OR is grouped, and every branch of
+ * a set operation is filtered on its own, so the filter applies to the whole
+ * query.
  */
 export function addAdHocFilterToSQLQuery(query: string, filter: AdHocVariableFilter): string {
   if (!filter.key || !filter.value) {
@@ -404,25 +352,28 @@ export function addAdHocFilterToSQLQuery(query: string, filter: AdHocVariableFil
     return query;
   }
 
-  const whereIdx = findTopLevelKeyword(query, ['WHERE']);
-  if (whereIdx !== -1) {
-    // The condition goes at the end of the WHERE clause, before the clause that
-    // ends it.
-    const endIdx = findTopLevelKeyword(query.slice(whereIdx), ['GROUP BY', 'ORDER BY', 'LIMIT', 'HAVING']);
-    const insertAt = endIdx === -1 ? query.length : whereIdx + endIdx;
-    return `${query.slice(0, insertAt).trimEnd()} AND ${condition} ${query.slice(insertAt).trimStart()}`.trimEnd();
-  }
+  return addSQLCondition(query, condition);
+}
 
-  const clauseIdx = findTopLevelKeyword(query, ['GROUP BY', 'ORDER BY', 'LIMIT', 'HAVING']);
-  if (clauseIdx === -1) {
-    return `${query.trimEnd()} WHERE ${condition}`;
-  }
-
-  return `${query.slice(0, clauseIdx).trimEnd()} WHERE ${condition} ${query.slice(clauseIdx)}`;
+/**
+ * Builds a pattern that matches a condition however its whitespace is written,
+ * so that a filter the user has edited by hand is still found and removed. The
+ * whitespace between the words of the condition can be of any length, and none
+ * at all: `level`=   'ERROR' is the condition `level` = 'error' written the same.
+ */
+function sqlConditionPattern(condition: string): string {
+  return escapeRegExp(condition).replace(/\s+/g, '\\s*');
 }
 
 export function SQLQueryHasFilter(query: string, filter: AdHocVariableFilter): boolean {
-  return query.includes(getAdHocSQLCondition(filter));
+  const condition = getAdHocSQLCondition(filter);
+  if (!condition) {
+    return false;
+  }
+
+  // Comments are masked first: a condition that only appears inside a comment
+  // is not a filter the query applies.
+  return new RegExp(sqlConditionPattern(condition), 'i').test(maskSQLComments(query));
 }
 
 /**
@@ -430,18 +381,36 @@ export function SQLQueryHasFilter(query: string, filter: AdHocVariableFilter): b
  *
  * The condition is removed together with the AND or the WHERE that joins it, so
  * the query is left as it was before the filter was added. The whole query is
- * returned unchanged when the condition is not found.
+ * returned unchanged when the condition is not found. Comments are masked before
+ * the search, so a condition that only appears inside a comment is not removed
+ * and the comments the query holds are left untouched.
  */
 export function removeFilterFromSQLQuery(query: string, filter: AdHocVariableFilter): string {
   const condition = getAdHocSQLCondition(filter);
-  if (!condition || !query.includes(condition)) {
+  if (!condition) {
     return query;
   }
 
-  return query
-    .replace(new RegExp(`\\s+AND\\s+${escapeRegExp(condition)}`, 'g'), '')
-    .replace(new RegExp(`\\s+WHERE\\s+${escapeRegExp(condition)}`, 'g'), '')
-    .trimEnd();
+  // The matches are found in the masked query, where every comment is spaces:
+  // the offsets still point into the original query, so what is found can be
+  // removed from it without touching the comments.
+  const pattern = new RegExp(`\\b(?:AND|WHERE)\\b\\s*${sqlConditionPattern(condition)}`, 'gi');
+  const removals: Array<[number, number]> = [];
+  const masked = maskSQLComments(query);
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(masked)) !== null) {
+    removals.push([match.index, match.index + match[0].length]);
+  }
+
+  if (removals.length === 0) {
+    return query;
+  }
+
+  let result = query;
+  for (const [start, end] of removals.reverse()) {
+    result = result.slice(0, start) + result.slice(end);
+  }
+  return result.trimEnd();
 }
 
 function escapeRegExp(value: string): string {

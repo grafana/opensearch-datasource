@@ -6,6 +6,8 @@ import {
   addStringFilterToQuery,
   PPLQueryHasFilter,
   SQLQueryHasFilter,
+  addAdHocFilterToSQLQuery,
+  removeFilterFromSQLQuery,
   toggleQueryFilterForPPL,
   toggleQueryFilterForLucene,
 } from './modifyQuery';
@@ -178,6 +180,103 @@ describe('SQLQueryHasFilter', () => {
     expect(SQLQueryHasFilter("SELECT * FROM idx WHERE `level` LIKE '%error%'", { ...adHocFilter, operator: '=~' })).toBe(true);
     expect(SQLQueryHasFilter('SELECT * FROM idx', { ...adHocFilter, operator: '!~' })).toBe(false);
     expect(SQLQueryHasFilter("SELECT * FROM idx WHERE `level` NOT LIKE '%error%'", { ...adHocFilter, operator: '!~' })).toBe(true);
+  });
+
+  it('does not report a condition that only appears inside a comment', () => {
+    expect(SQLQueryHasFilter("SELECT * FROM idx -- `level` = 'error'", adHocFilter)).toBe(false);
+  });
+
+  it('reports a condition written with different whitespace and case', () => {
+    expect(SQLQueryHasFilter("SELECT * FROM idx WHERE `level`=   'ERROR'", adHocFilter)).toBe(true);
+  });
+});
+
+describe('addAdHocFilterToSQLQuery', () => {
+  const adHocFilter: AdHocVariableFilter = { key: 'level', value: 'error', operator: '=' };
+
+  it('adds a WHERE clause to a query without one', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM e2e-logs', adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE `level` = 'error'"
+    );
+  });
+
+  it('appends the condition to an existing WHERE clause', () => {
+    expect(addAdHocFilterToSQLQuery("SELECT * FROM e2e-logs WHERE service = 'api'", adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE service = 'api' AND `level` = 'error'"
+    );
+  });
+
+  it('places the condition before a comment that ends the query', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM e2e-logs -- note', adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE `level` = 'error' -- note"
+    );
+    expect(addAdHocFilterToSQLQuery("SELECT * FROM e2e-logs WHERE service = 'api' -- note", adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE service = 'api' AND `level` = 'error' -- note"
+    );
+  });
+
+  it('groups an existing OR condition before appending', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM e2e-logs WHERE a = 1 OR b = 2', adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE (a = 1 OR b = 2) AND `level` = 'error'"
+    );
+  });
+
+  it('handles a WHERE clause followed directly by a parenthesis', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM e2e-logs WHERE(status_code = 500)', adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE(status_code = 500) AND `level` = 'error'"
+    );
+  });
+
+  it('filters every branch of a set operation', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM a UNION SELECT * FROM b', adHocFilter)).toBe(
+      "SELECT * FROM a WHERE `level` = 'error' UNION SELECT * FROM b WHERE `level` = 'error'"
+    );
+  });
+
+  it('inserts before LIMIT and OFFSET', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM e2e-logs LIMIT 10', adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE `level` = 'error' LIMIT 10"
+    );
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM e2e-logs ORDER BY service OFFSET 5', adHocFilter)).toBe(
+      "SELECT * FROM e2e-logs WHERE `level` = 'error' ORDER BY service OFFSET 5"
+    );
+  });
+
+  it('doubles a backtick inside the filter key', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM idx', { key: 'a`b', value: '1', operator: '=' })).toBe(
+      'SELECT * FROM idx WHERE `a``b` = 1'
+    );
+  });
+});
+
+describe('removeFilterFromSQLQuery', () => {
+  const adHocFilter: AdHocVariableFilter = { key: 'level', value: 'error', operator: '=' };
+
+  it('removes the condition together with the AND that joins it', () => {
+    expect(
+      removeFilterFromSQLQuery("SELECT * FROM idx WHERE service = 'api' AND `level` = 'error'", adHocFilter)
+    ).toBe("SELECT * FROM idx WHERE service = 'api'");
+  });
+
+  it('removes a condition written with different whitespace', () => {
+    expect(removeFilterFromSQLQuery("SELECT * FROM idx WHERE `level`   =   'error'", adHocFilter)).toBe(
+      'SELECT * FROM idx'
+    );
+  });
+
+  it('leaves the query alone when the condition only appears inside a comment', () => {
+    expect(
+      removeFilterFromSQLQuery("SELECT * FROM idx -- `level` = 'error'\nWHERE service = 'api'", adHocFilter)
+    ).toBe("SELECT * FROM idx -- `level` = 'error'\nWHERE service = 'api'");
+  });
+
+  it('removes the condition outside a comment and leaves the comment untouched', () => {
+    expect(
+      removeFilterFromSQLQuery(
+        "SELECT * FROM idx WHERE service = 'api' /* AND `level` = 'error' */ AND `level` = 'error'",
+        adHocFilter
+      )
+    ).toBe("SELECT * FROM idx WHERE service = 'api' /* AND `level` = 'error' */");
   });
 });
 
