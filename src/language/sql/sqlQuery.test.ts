@@ -253,4 +253,48 @@ describe('applyTimeRangeToSQLQuery', () => {
       `SELECT * FROM logs WHERE ${filter}`
     );
   });
+
+  it('filters every branch of a union query', () => {
+    // The backend splits a query at its set operations and filters each branch
+    // on its own; the frontend has to do the same, or a variable query would
+    // read the whole table outside the time range.
+    expect(applyTimeRangeToSQLQuery('SELECT * FROM a UNION SELECT * FROM b', '@timestamp', from, to)).toBe(
+      `SELECT * FROM a WHERE ${filter} UNION SELECT * FROM b WHERE ${filter}`
+    );
+  });
+
+  it('keeps the ALL of a UNION ALL operator', () => {
+    expect(applyTimeRangeToSQLQuery('SELECT * FROM a UNION ALL SELECT * FROM b', '@timestamp', from, to)).toBe(
+      `SELECT * FROM a WHERE ${filter} UNION ALL SELECT * FROM b WHERE ${filter}`
+    );
+  });
+
+  it('filters every branch of a query with several set operations', () => {
+    expect(
+      applyTimeRangeToSQLQuery('SELECT * FROM a UNION SELECT * FROM b EXCEPT SELECT * FROM c', '@timestamp', from, to)
+    ).toBe(`SELECT * FROM a WHERE ${filter} UNION SELECT * FROM b WHERE ${filter} EXCEPT SELECT * FROM c WHERE ${filter}`);
+  });
+
+  it('does not split at a set operation inside a literal or a comment', () => {
+    expect(applyTimeRangeToSQLQuery("SELECT 'UNION' FROM a", '@timestamp', from, to)).toBe(
+      `SELECT 'UNION' FROM a WHERE ${filter}`
+    );
+    expect(applyTimeRangeToSQLQuery('SELECT * FROM a -- UNION\nLIMIT 1', '@timestamp', from, to)).toBe(
+      `SELECT * FROM a -- UNION\nWHERE ${filter} LIMIT 1`
+    );
+  });
+
+  it('does not split at a set operation inside a subquery', () => {
+    expect(applyTimeRangeToSQLQuery('SELECT * FROM (SELECT * FROM a UNION SELECT * FROM b) t', '@timestamp', from, to)).toBe(
+      `SELECT * FROM (SELECT * FROM a UNION SELECT * FROM b) t WHERE ${filter}`
+    );
+  });
+
+  it('keeps a branch that ends with a line comment outside the operator', () => {
+    // A line comment runs to the end of its line: joining the branches with a
+    // space would put the operator and every branch after it inside the comment.
+    expect(applyTimeRangeToSQLQuery('SELECT * FROM a -- c\nUNION SELECT * FROM b', '@timestamp', from, to)).toBe(
+      `SELECT * FROM a WHERE ${filter} -- c\nUNION SELECT * FROM b WHERE ${filter}`
+    );
+  });
 });

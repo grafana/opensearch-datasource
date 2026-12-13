@@ -12,6 +12,18 @@ export const applyTimeRangeToSQLQuery = (query: string, timeField: string, from:
   }
 
   const timeFilter = `\`${field}\` >= '${from}' AND \`${field}\` <= '${to}'`;
+
+  // A set operation combines the results of several queries, so every branch has
+  // to be filtered on its own. The branches are handled separately and joined
+  // again afterwards, the way the backend does.
+  const branches = splitSetOperationBranches(trimmed);
+  if (branches !== null) {
+    const parts = branches.map((branch) =>
+      branch.separator === '' ? applyTimeRangeToSQLQuery(branch.query, timeField, from, to) : branch.separator
+    );
+    return joinSetOperationBranches(parts);
+  }
+
   const whereIdx = findTopLevelKeyword(trimmed, 'WHERE');
 
   // A clause that has to follow the WHERE clause ends it, so the filter goes in
@@ -42,6 +54,86 @@ export const applyTimeRangeToSQLQuery = (query: string, timeField: string, from:
   }
 
   return splice(trimmed, endIdx, `AND ${timeFilter}`);
+};
+
+/** The keywords that combine the results of several queries into one. */
+const SET_OPERATION_KEYWORDS = ['UNION', 'EXCEPT', 'INTERSECT'];
+
+interface SQLSetOperationBranch {
+  /** The query of the branch, or the empty string for the separator of one. */
+  query: string;
+  /** The set operation that separates this branch from the one before it. */
+  separator: string;
+}
+
+/**
+ * Splits a query at its top level set operations, the way the backend does, so
+ * that the time filter can be added to every branch on its own. Returns null
+ * when the query has no set operation.
+ */
+const splitSetOperationBranches = (query: string): SQLSetOperationBranch[] | null => {
+  const operators: { start: number; end: number; text: string }[] = [];
+  let searchFrom = 0;
+
+  for (;;) {
+    let found: { start: number; keyword: string } | null = null;
+    for (const keyword of SET_OPERATION_KEYWORDS) {
+      const idx = findTopLevelKeyword(query.slice(searchFrom), keyword);
+      if (idx !== -1 && (found === null || idx < found.start)) {
+        found = { start: idx + searchFrom, keyword };
+      }
+    }
+    if (found === null) {
+      break;
+    }
+
+    // The operator can be followed by ALL or DISTINCT, which belongs to the
+    // operator and not to the next branch.
+    let end = found.start + found.keyword.length;
+    let i = end;
+    while (i < query.length && /\s/.test(query[i])) {
+      i++;
+    }
+    const word = /^[A-Za-z]+/.exec(query.slice(i));
+    if (word !== null && (word[0].toUpperCase() === 'ALL' || word[0].toUpperCase() === 'DISTINCT')) {
+      end = i + word[0].length;
+    }
+
+    operators.push({ start: found.start, end, text: query.slice(found.start, end) });
+    searchFrom = end;
+  }
+
+  if (operators.length === 0) {
+    return null;
+  }
+
+  const branches: SQLSetOperationBranch[] = [];
+  let start = 0;
+  for (const operator of operators) {
+    branches.push({ query: query.slice(start, operator.start).trim(), separator: '' });
+    branches.push({ query: '', separator: operator.text });
+    start = operator.end;
+  }
+  branches.push({ query: query.slice(start).trim(), separator: '' });
+  return branches;
+};
+
+/**
+ * Joins the branches of a query that combines several queries. A branch is
+ * followed by a space, except when it ends with a line comment: such a comment
+ * runs to the end of its line, so a space would put the operator and every
+ * branch after it inside the comment, and the branches would be dropped.
+ */
+const joinSetOperationBranches = (parts: string[]): string => {
+  let out = '';
+  for (let i = 0; i < parts.length; i++) {
+    out += parts[i];
+    if (i === parts.length - 1) {
+      break;
+    }
+    out += endsWithLineComment(parts[i]) ? '\n' : ' ';
+  }
+  return out;
 };
 
 /**
