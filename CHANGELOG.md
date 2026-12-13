@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2.34.9
+
+- Fix chained OpenSearch query variables in dashboard tabs so they use the selected values of other variables in the same tab [#1245](https://github.com/grafana/opensearch-datasource/pull/1245).
+
 ## 2.34.8
 
 - Bump `@grafana/aws-sdk` to 0.13.1 in [#1236](https://github.com/grafana/opensearch-datasource/pull/1236)
