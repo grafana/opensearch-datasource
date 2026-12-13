@@ -247,6 +247,33 @@ describe('addAdHocFilterToSQLQuery', () => {
       'SELECT * FROM idx WHERE `a``b` = 1'
     );
   });
+
+  it('writes a value that is not a decimal number as a string literal', () => {
+    // The engine parses `0x1A` as a hexadecimal expression and rejects it with
+    // `Failed to parse SqlExpression of type SQLHexExpr`, and `Infinity` is not
+    // a number in SQL at all. Both are string literals the field can hold.
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM idx', { key: 'level', value: '0x1A', operator: '=' })).toBe(
+      "SELECT * FROM idx WHERE `level` = '0x1A'"
+    );
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM idx', { key: 'level', value: 'Infinity', operator: '=' })).toBe(
+      "SELECT * FROM idx WHERE `level` = 'Infinity'"
+    );
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM idx', { key: 'level', value: 'NaN', operator: '=' })).toBe(
+      "SELECT * FROM idx WHERE `level` = 'NaN'"
+    );
+  });
+
+  it('writes a decimal number as one', () => {
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM idx', { key: 'bytes', value: '200', operator: '=' })).toBe(
+      'SELECT * FROM idx WHERE `bytes` = 200'
+    );
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM idx', { key: 'bytes', value: '-1.5', operator: '=' })).toBe(
+      'SELECT * FROM idx WHERE `bytes` = -1.5'
+    );
+    expect(addAdHocFilterToSQLQuery('SELECT * FROM idx', { key: 'bytes', value: '1e5', operator: '=' })).toBe(
+      'SELECT * FROM idx WHERE `bytes` = 1e5'
+    );
+  });
 });
 
 describe('removeFilterFromSQLQuery', () => {

@@ -305,10 +305,20 @@ export function PPLQueryHasFilter(query: string, filter: AdHocVariableFilter): b
   const adHocQuery: string = getAdHocPPLQuery(filter);
   return query.includes(adHocQuery);
 }
+/**
+ * A number the engine accepts as one: digits with an optional sign, an optional
+ * fraction and an optional exponent. Number reads more than the SQL engine
+ * accepts: it reads `0x1A` as 26 and `Infinity` as a number, and the engine
+ * parses `0x1A` as a hexadecimal expression and rejects it with
+ * `Failed to parse SqlExpression of type SQLHexExpr`, so the value would be sent
+ * as a query that cannot run.
+ */
+const SQL_NUMBER_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
 function sqlFilterValue(value: string): string {
   // A number is written as one, everything else is a string literal. A single
   // quote inside the value is escaped by doubling it.
-  return isNotANumber(value) ? `'${value.replace(/'/g, "''")}'` : value;
+  return SQL_NUMBER_PATTERN.test(value) ? value : `'${value.replace(/'/g, "''")}'`;
 }
 
 function getAdHocSQLCondition(filter: AdHocVariableFilter): string {
