@@ -9,7 +9,7 @@ describe('clampSiblingBucketLimit', () => {
     expect(clampSiblingBucketLimit('-5')).toBe(500);
   });
 
-  it('rejects partial numeric strings for parity with the backend strconv.Atoi', () => {
+  it('rejects partial numeric strings for parity with the backend', () => {
     expect(clampSiblingBucketLimit('500abc')).toBe(500);
     expect(clampSiblingBucketLimit('1e3')).toBe(500);
     expect(clampSiblingBucketLimit('50.5')).toBe(500);
