@@ -101,6 +101,24 @@ The following pipeline aggregations are available:
 | **Cumulative Sum** | Calculates a running total of a metric.                                                                                                                                |
 | **Bucket Script**  | Computes a value using a script that can reference multiple metrics. The scripting language is Painless; use `params.<var>` to reference variables.                     |
 
+##### Sibling pipeline metrics
+
+The **Sum Bucket**, **Max Bucket**, **Min Bucket**, and **Average Bucket** aggregations calculate a statistic per group and then calculate an aggregation across all groups. For example, **Sum Bucket** for the field `memory` with a **Metric** of **Max** and a **Group By** of `host` returns the sum, across all hosts, of each host's maximum `memory` value.
+
+Select a numeric field next to the metric type, then expand the metric's settings:
+
+| Setting      | Description                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| **Metric**   | The statistic calculated for each group: **Max**, **Min**, **Sum**, or **Average**. Defaults to **Max**. |
+| **Group By** | The field that defines the groups. This input is required.                                           |
+| **Limit**    | The maximum number of groups. Defaults to `500` and is capped at `65535`. Groups beyond the limit are left out, which undercounts sums. |
+
+The series are named after the operations, for example `Sum of Max memory per host`. Unlike the other metrics, a sibling pipeline metric can't be used as the **Order By** of a **Terms** group-by or as the metric another pipeline metric applies to.
+
+{{< admonition type="note" >}}
+Each sibling pipeline metric requests one bucket per group for every time bucket. With a high **Limit**, a long time range, and a small interval, the query can exceed the `search.max_buckets` limit of your OpenSearch cluster. If that happens, lower the **Limit** or increase the interval.
+{{< /admonition >}}
+
 #### Series naming and alias patterns
 
 You can control the name of time series using the **Alias** field. This field only appears for time-series queries where the last bucket aggregation is a **Date Histogram**.
