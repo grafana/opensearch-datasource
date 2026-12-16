@@ -109,6 +109,8 @@ const pre7TimeFormat = "strict_date_optional_time"
 // https://opensearch.org/docs/latest/api-reference/search/#request-body
 // https://opensearch.org/docs/latest/field-types/supported-field-types/date/#full-date-formats
 // This is added to different keys in customProps depending on the flavor and version.
+// Elasticsearch < 6.4 does not support a format in docvalue_fields, so for Elasticsearch 5.0 to 6.3
+// only the field name is requested and the time is returned as epoch milliseconds.
 //
 // This also adds the required {"*", "_source"} value to "fields" for very old versions of Elasticsearch
 // for log queries.
@@ -127,6 +129,10 @@ func (b *SearchRequestBuilder) SetCustomProps(timeField string, luceneQueryType 
 	if b.flavor == Elasticsearch {
 		if b.version.Major() >= 5 && b.version.Major() <= 7 {
 			key = "docvalue_fields"
+			// the "format" option of docvalue_fields was added in Elasticsearch 6.4
+			if b.version.Major() < 6 || (b.version.Major() == 6 && b.version.Minor() < 4) {
+				value = []any{timeField}
+			}
 		} else {
 			if b.version.Major() < 5 && luceneQueryType == "logs" {
 				b.customProps["fielddata_fields"] = []any{timeField}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -126,7 +127,7 @@ func (rp *responseParser) parseResponse() (*backend.QueryDataResponse, error) {
 		case rawDataType:
 			queryRes = processRawDataResponse(res, rp.ConfiguredFields, queryRes)
 		case rawDocumentType:
-			queryRes = processRawDocumentResponse(res, target.RefID, queryRes)
+			queryRes = processRawDocumentResponse(res, target.RefID, rp.ConfiguredFields.TimeField, queryRes)
 		case logsType:
 			queryRes = processLogsResponse(res, rp.ConfiguredFields, queryRes)
 		case luceneQueryTypeTraces:
@@ -619,7 +620,7 @@ func sortPropNames(propNames map[string]bool, fieldsToGoInFront []string) []stri
 	return append(fieldsInFront, sortedPropNames...)
 }
 
-func processRawDocumentResponse(res *client.SearchResponse, refID string, queryRes backend.DataResponse) backend.DataResponse {
+func processRawDocumentResponse(res *client.SearchResponse, refID string, timeField string, queryRes backend.DataResponse) backend.DataResponse {
 	documents := make([]map[string]interface{}, len(res.Hits.Hits))
 	for hitIdx, hit := range res.Hits.Hits {
 		doc := map[string]interface{}{
@@ -644,6 +645,12 @@ func processRawDocumentResponse(res *client.SearchResponse, refID string, queryR
 					doc[k] = v
 				}
 			}
+		}
+
+		// Elasticsearch < 6.4 returns the time field in "fields" as epoch milliseconds,
+		// format it like the "strict_date_optional_time" format requested from later versions
+		if timeValue, ok := lookForEpochMillisInFields(hit, timeField); ok {
+			doc[timeField] = []interface{}{timeValue.Format("2006-01-02T15:04:05.000Z07:00")}
 		}
 
 		documents[hitIdx] = doc
@@ -674,7 +681,7 @@ func getTimestamp(hit map[string]interface{}, timeField string) (time.Time, bool
 	if !ok {
 		timestamp, ok = lookForTimeFieldInSource(hit, timeField)
 		if !ok {
-			return time.Time{}, false
+			return lookForEpochMillisInFields(hit, timeField)
 		}
 	}
 
@@ -683,6 +690,7 @@ func getTimestamp(hit map[string]interface{}, timeField string) (time.Time, bool
 
 func lookForTimeFieldInFields(hit map[string]interface{}, timeField string) (time.Time, bool) {
 	// "fields" is requested in the query with a specific format in AddTimeFieldWithStandardizedFormat
+	// Elasticsearch < 6.4 returns epoch milliseconds instead, these are read by lookForEpochMillisInFields
 	if hit["fields"] != nil {
 		if fieldsMap, ok := hit["fields"].(map[string]interface{}); ok {
 			timesArray, ok := fieldsMap[timeField].([]interface{})
@@ -700,6 +708,29 @@ func lookForTimeFieldInFields(hit map[string]interface{}, timeField string) (tim
 	}
 
 	return time.Time{}, false
+}
+
+// lookForEpochMillisInFields reads the time field from "fields" as epoch milliseconds, which is how
+// Elasticsearch < 6.4 returns a date requested in docvalue_fields, because it does not support a format there
+func lookForEpochMillisInFields(hit map[string]interface{}, timeField string) (time.Time, bool) {
+	fieldsMap, ok := hit["fields"].(map[string]interface{})
+	if !ok {
+		return time.Time{}, false
+	}
+	timesArray, ok := fieldsMap[timeField].([]interface{})
+	if !ok || len(timesArray) != 1 {
+		return time.Time{}, false
+	}
+	return epochMillisToTime(timesArray[0])
+}
+
+// epochMillisToTime accepts only integral numbers that a float64 represents exactly
+func epochMillisToTime(value interface{}) (time.Time, bool) {
+	millis, ok := value.(float64)
+	if !ok || millis != math.Trunc(millis) || math.Abs(millis) >= 1<<53 {
+		return time.Time{}, false
+	}
+	return time.UnixMilli(int64(millis)).UTC(), true
 }
 
 func lookForTimeFieldInSource(hit map[string]interface{}, timeField string) (time.Time, bool) {

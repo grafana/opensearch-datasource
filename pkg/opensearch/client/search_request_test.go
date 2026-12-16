@@ -294,6 +294,31 @@ func TestSearchRequest(t *testing.T) {
 
 		})
 	})
+	for _, v := range []string{"5.0.0", "5.6.16", "6.0.0", "6.3.2"} {
+		t.Run("Given new search request builder for Elasticsearch "+v, func(t *testing.T) {
+			version, _ := semver.NewVersion(v)
+			for _, luceneQueryType := range []string{"logs", "raw_document"} {
+				t.Run("When adding doc value field for "+luceneQueryType+" should add the time field without a format", func(t *testing.T) {
+					b := NewSearchRequestBuilder(Elasticsearch, version, tsdb.Interval{Value: 15 * time.Second, Text: "15s"})
+					b.SetCustomProps(timeField, luceneQueryType)
+
+					assert.Equal(t, []any{timeField}, b.customProps["docvalue_fields"])
+					assert.Nil(t, b.customProps["fields"])
+				})
+			}
+		})
+	}
+	t.Run("Given new search request builder for Elasticsearch 6.4.0", func(t *testing.T) {
+		version, _ := semver.NewVersion("6.4.0")
+		for _, luceneQueryType := range []string{"logs", "raw_document"} {
+			t.Run("When adding doc value field for "+luceneQueryType+" should add the time field with a format", func(t *testing.T) {
+				b := NewSearchRequestBuilder(Elasticsearch, version, tsdb.Interval{Value: 15 * time.Second, Text: "15s"})
+				b.SetCustomProps(timeField, luceneQueryType)
+
+				assert.Equal(t, []any{map[string]string{"field": timeField, "format": "strict_date_optional_time"}}, b.customProps["docvalue_fields"])
+			})
+		}
+	})
 }
 
 func TestMultiSearchRequest(t *testing.T) {
