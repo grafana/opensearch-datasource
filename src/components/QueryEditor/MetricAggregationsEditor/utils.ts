@@ -22,8 +22,8 @@ export const SIBLING_BUCKET_DEFAULT_LIMIT = 500;
 export const SIBLING_BUCKET_MAX_LIMIT = 65535;
 
 export function clampSiblingBucketLimit(value?: string): number {
-  // Strict integer parse for parity with the backend's strconv.Atoi: partial
-  // numeric strings like "500abc", "1e3" or "50.5" fall back to the default.
+  // Strict integer parse for parity with the backend: partial numeric strings like
+  // "500abc", "1e3" or "50.5" fall back to the default.
   const parsed = /^[+-]?\d+$/.test(value ?? '') ? Number(value) : NaN;
   if (isNaN(parsed) || parsed < 1) {
     return SIBLING_BUCKET_DEFAULT_LIMIT;
