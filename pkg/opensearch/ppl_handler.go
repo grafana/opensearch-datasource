@@ -24,7 +24,7 @@ func newPPLHandler(openSearchClient client.Client, queries []backend.DataQuery) 
 	}
 }
 
-func (h *pplHandler) processQuery(q *Query) error {
+func (h *pplHandler) processQuery(_ context.Context, q *Query) error {
 	from := h.reqQueries[0].TimeRange.From.UTC().Format("2006-01-02 15:04:05")
 	to := h.reqQueries[0].TimeRange.To.UTC().Format("2006-01-02 15:04:05")
 
