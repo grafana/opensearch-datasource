@@ -186,6 +186,34 @@ test.describe('Query editor', () => {
       expect((await dailyBuckets('America/New_York'))[0]).toBe(Date.parse('2026-05-31T04:00:00.000Z'));
     });
 
+    test('Logs sample: should be offered under a Metric query and load up to 100 matching logs', async ({ page }) => {
+      const sampleRequest = page.waitForRequest(
+        (req) => req.url().includes('/api/ds/query') && /log-sample-A/.test(req.postData() ?? '')
+      );
+      await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.metric('level:error')));
+      // The panel is collapsed until it is opened, which is what triggers the supplementary query.
+      await page.getByRole('button', { name: 'Logs sample', exact: true }).last().click();
+
+      const body = JSON.parse((await sampleRequest).postData() ?? '{}');
+      expect(body.queries).toEqual([
+        expect.objectContaining({
+          refId: 'log-sample-A',
+          query: 'level:error',
+          luceneQueryType: 'Logs',
+          metrics: [expect.objectContaining({ type: 'logs', settings: { size: '100' } })],
+          bucketAggs: [],
+        }),
+      ]);
+    });
+
+    test('Logs sample: should not be offered under a Logs query', async ({ page, explorePage }) => {
+      const { responsePromise } = waitForQueryDataResponseWithBody(explorePage);
+      await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.logs()));
+      await responsePromise;
+      await expect(page.getByRole('heading', { name: 'Logs', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Logs sample', exact: true })).toHaveCount(0);
+    });
+
     test('Raw Data: should narrow the result set with a Lucene filter', async ({ page, explorePage }) => {
       const unfiltered = waitForQueryDataResponseWithBody(explorePage);
       await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.rawData()));
