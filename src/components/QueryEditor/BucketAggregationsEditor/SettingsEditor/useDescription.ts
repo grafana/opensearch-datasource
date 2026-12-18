@@ -1,4 +1,4 @@
-import { SelectableValue } from '@grafana/data';
+import { InternalTimeZones, SelectableValue } from '@grafana/data';
 import { convertOrderByToMetricId, describeMetric } from '../../../../utils';
 import { useQuery } from '../../OpenSearchQueryContext';
 import { BucketAggregation } from '../aggregations';
@@ -79,6 +79,11 @@ export const useDescription = (bucketAgg: BucketAggregation): string => {
 
       if (trimEdges > 0) {
         description += `, Trim edges: ${trimEdges}`;
+      }
+
+      const timeZone = bucketAgg.settings?.timeZone;
+      if (timeZone && timeZone.toLowerCase() !== InternalTimeZones.utc) {
+        description += `, Time Zone: ${timeZone}`;
       }
 
       return description;
