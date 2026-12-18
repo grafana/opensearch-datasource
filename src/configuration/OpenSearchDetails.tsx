@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { EventsWithValidation, regexValidation, LegacyForms, Button, Alert, VerticalGroup } from '@grafana/ui';
 const { Select, Input, FormField, Switch } = LegacyForms;
-import { Flavor, OpenSearchOptions, OpenSearchIndex } from '../types';
+import { DefaultQueryMode, Flavor, OpenSearchOptions, OpenSearchIndex } from '../types';
 import { DataSourceSettings, SelectableValue } from '@grafana/data';
 import { AVAILABLE_FLAVORS } from './utils';
+import { coerceDefaultQueryMode, DEFAULT_QUERY_MODES } from '../query_def';
 import { gte, lt } from 'semver';
 import { OpenSearchDatasource } from 'opensearchDatasource';
 import { IndexPickerModal } from '../components/QueryEditor/IndexPicker/IndexPickerModal';
@@ -303,6 +304,29 @@ export const OpenSearchDetails = (props: Props) => {
             tooltip="Allow Piped Processing Language as an alternative query syntax in the OpenSearch query editor."
             checked={value.jsonData.pplEnabled ?? true}
             onChange={jsonDataSwitchChangeHandler('pplEnabled', value, onChange)}
+          />
+        </div>
+        <div className="gf-form">
+          <FormField
+            labelWidth={10}
+            label="Default query mode"
+            tooltip="The query mode new Lucene queries start in. Defaults to Metric."
+            inputEl={
+              <Select
+                aria-label="Default query mode"
+                width={15}
+                options={DEFAULT_QUERY_MODES}
+                value={DEFAULT_QUERY_MODES.find(
+                  (mode) => mode.value === coerceDefaultQueryMode(value.jsonData.defaultQueryMode)
+                )}
+                onChange={(option: SelectableValue<DefaultQueryMode>) =>
+                  onChange({
+                    ...value,
+                    jsonData: { ...value.jsonData, defaultQueryMode: coerceDefaultQueryMode(option.value) },
+                  })
+                }
+              />
+            }
           />
         </div>
       </div>

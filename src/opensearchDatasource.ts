@@ -34,6 +34,7 @@ import {
 } from '@grafana/runtime';
 import {
   DataLinkConfig,
+  DefaultQueryMode,
   Flavor,
   OpenSearchAnnotationQuery,
   OpenSearchIndex,
@@ -41,6 +42,7 @@ import {
   OpenSearchQuery,
   QueryType,
 } from './types';
+import { coerceDefaultQueryMode } from './query_def';
 import { metricAggregationConfig } from './components/QueryEditor/MetricAggregationsEditor/utils';
 import {
   isMetricAggregationWithField,
@@ -93,6 +95,7 @@ export class OpenSearchDatasource
   logLevelField?: string;
   dataLinks: DataLinkConfig[];
   pplEnabled?: boolean;
+  defaultQueryMode: DefaultQueryMode;
   sigV4Auth?: boolean;
   pplCompletionItemProvider: PPLCompletionItemProvider;
 
@@ -136,6 +139,7 @@ export class OpenSearchDatasource
       this.logLevelField = undefined;
     }
     this.pplEnabled = settingsData.pplEnabled ?? true;
+    this.defaultQueryMode = coerceDefaultQueryMode(settingsData.defaultQueryMode);
     this.sigV4Auth = settingsData.sigV4Auth ?? false;
     this.pplCompletionItemProvider = new PPLCompletionItemProvider(
       (index?: string) => this.getFields(undefined, undefined, index),

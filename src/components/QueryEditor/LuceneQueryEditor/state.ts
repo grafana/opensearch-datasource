@@ -16,7 +16,7 @@ export const luceneQueryTypeReducer = (prevQueryType: OpenSearchQuery['luceneQue
     return action.payload.luceneQueryType;
   }
   if (initQuery.match(action)) {
-    return prevQueryType || LuceneQueryType.Metric;
+    return prevQueryType || action.payload || LuceneQueryType.Metric;
   }
 
   return prevQueryType;
