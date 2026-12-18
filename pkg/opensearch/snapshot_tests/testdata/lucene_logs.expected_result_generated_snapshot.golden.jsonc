@@ -6,6 +6,11 @@
 //          0
 //      ],
 //      "custom": {
+//          "searchWords": [
+//              "Carrier",
+//              "Delay",
+//              "OpenSearch-Air"
+//          ],
 //          "total": 93
 //      },
 //      "preferredVisualisationType": "logs"
@@ -42,6 +47,11 @@
             0
           ],
           "custom": {
+            "searchWords": [
+              "Carrier",
+              "Delay",
+              "OpenSearch-Air"
+            ],
             "total": 93
           },
           "preferredVisualisationType": "logs"

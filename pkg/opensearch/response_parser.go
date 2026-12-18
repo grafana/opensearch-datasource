@@ -483,9 +483,36 @@ func processTraceListResponse(res *client.SearchResponse, dsUID string, dsName s
 	return queryRes
 }
 
+// searchWordsRegex extracts the terms OpenSearch marked in a highlighted fragment
+var searchWordsRegex = regexp.MustCompile(regexp.QuoteMeta(client.HighlightPreTagsString) + `(.*?)` + regexp.QuoteMeta(client.HighlightPostTagsString))
+
+// collectSearchWords adds the terms marked in the `highlight` section of a hit to searchWords
+func collectSearchWords(hit map[string]any, searchWords map[string]bool) {
+	highlights, ok := hit["highlight"].(map[string]any)
+	if !ok {
+		return
+	}
+	for _, highlight := range highlights {
+		fragments, ok := highlight.([]any)
+		if !ok {
+			continue
+		}
+		for _, fragment := range fragments {
+			str, ok := fragment.(string)
+			if !ok {
+				continue
+			}
+			for _, match := range searchWordsRegex.FindAllStringSubmatch(str, -1) {
+				searchWords[match[1]] = true
+			}
+		}
+	}
+}
+
 func processLogsResponse(res *client.SearchResponse, configuredFields client.ConfiguredFields, queryRes backend.DataResponse) backend.DataResponse {
 	propNames := make(map[string]bool)
 	docs := make([]map[string]interface{}, len(res.Hits.Hits))
+	searchWords := make(map[string]bool)
 
 	for hitIdx, hit := range res.Hits.Hits {
 		var flattened map[string]interface{}
@@ -499,6 +526,8 @@ func processLogsResponse(res *client.SearchResponse, configuredFields client.Con
 			}
 			sourceString = string(sourceMarshalled)
 		}
+
+		collectSearchWords(hit, searchWords)
 
 		doc := map[string]interface{}{
 			"_id":    hit["_id"],
@@ -551,13 +580,21 @@ func processLogsResponse(res *client.SearchResponse, configuredFields client.Con
 	}
 	frame.Meta.PreferredVisualization = data.VisTypeLogs
 
+	customMeta := map[string]any{}
 	if totalHits > 0 {
-		if frame.Meta.Custom == nil {
-			frame.Meta.Custom = make(map[string]interface{})
+		customMeta["total"] = totalHits
+	}
+	if len(searchWords) > 0 {
+		// The logs panel reads `searchWords` to highlight the matched terms in each log line
+		searchWordsList := make([]string, 0, len(searchWords))
+		for w := range searchWords {
+			searchWordsList = append(searchWordsList, w)
 		}
-		if customMeta, ok := frame.Meta.Custom.(map[string]interface{}); ok {
-			customMeta["total"] = totalHits
-		}
+		sort.Strings(searchWordsList)
+		customMeta["searchWords"] = searchWordsList
+	}
+	if len(customMeta) > 0 {
+		frame.Meta.Custom = customMeta
 	}
 
 	queryRes.Frames = append(queryRes.Frames, data.Frames{frame}...)
