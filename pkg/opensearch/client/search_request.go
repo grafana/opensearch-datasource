@@ -10,6 +10,12 @@ import (
 // nodeGraphSize is used for setting node graph query sizes. Arbitrarily chosen.
 const nodeGraphSize = 1000
 
+const (
+	HighlightPreTagsString  = "@HIGHLIGHT@"
+	HighlightPostTagsString = "@/HIGHLIGHT@"
+	HighlightFragmentSize   = 2147483647
+)
+
 // SearchRequestBuilder represents a builder which can build a search request
 type SearchRequestBuilder struct {
 	flavor        Flavor
@@ -136,6 +142,20 @@ func (b *SearchRequestBuilder) SetCustomProps(timeField string, luceneQueryType 
 		}
 	}
 	b.customProps[key] = value
+}
+
+// AddHighlight asks OpenSearch to mark the terms of the query that matched in every field of each hit
+// so the logs panel can highlight them. The marked terms are returned in each hit's `highlight` section.
+func (b *SearchRequestBuilder) AddHighlight() *SearchRequestBuilder {
+	b.customProps["highlight"] = map[string]any{
+		"fields": map[string]any{
+			"*": map[string]any{},
+		},
+		"pre_tags":      []string{HighlightPreTagsString},
+		"post_tags":     []string{HighlightPostTagsString},
+		"fragment_size": HighlightFragmentSize,
+	}
+	return b
 }
 
 // Query creates and return a query builder
