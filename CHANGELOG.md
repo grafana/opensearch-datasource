@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## Unreleased (minor)
 
 - Show the `Logs sample` panel in Explore for Lucene Metric queries in [#1253](https://github.com/grafana/opensearch-datasource/pull/1253)
+- Highlight search terms in Lucene Logs query results in [#1255](https://github.com/grafana/opensearch-datasource/pull/1255)
 
 ## 2.34.9
 

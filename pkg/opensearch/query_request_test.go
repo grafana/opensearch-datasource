@@ -1309,6 +1309,44 @@ func Test_executeTimeSeriesQuery_raw_document_default_size_is_500(t *testing.T) 
 	assert.Equal(t, 500, sr.Size)
 }
 
+func Test_executeTimeSeriesQuery_logs_highlight(t *testing.T) {
+	from := time.Date(2018, 5, 15, 17, 50, 0, 0, time.UTC)
+	to := time.Date(2018, 5, 15, 17, 55, 0, 0, time.UTC)
+
+	customPropsFor := func(t *testing.T, body string) map[string]interface{} {
+		t.Helper()
+		c := newFakeClient(client.OpenSearch, "2.19.0")
+		_, err := executeTsdbQuery(c, body, from, to, 15*time.Second)
+		require.NoError(t, err)
+		return c.multisearchRequests[0].Requests[0].CustomProps
+	}
+
+	t.Run("logs queries ask for highlights using the highlight tags", func(t *testing.T) {
+		props := customPropsFor(t, `{
+			"timeField": "@timestamp",
+			"query": "error",
+			"bucketAggs": [],
+			"metrics": [{ "type": "logs", "id": "1" }]
+		}`)
+		assert.Equal(t, map[string]any{
+			"fields":        map[string]any{"*": map[string]any{}},
+			"pre_tags":      []string{"@HIGHLIGHT@"},
+			"post_tags":     []string{"@/HIGHLIGHT@"},
+			"fragment_size": client.HighlightFragmentSize,
+		}, props["highlight"])
+	})
+
+	for name, body := range map[string]string{
+		"metric":       `{ "timeField": "@timestamp", "bucketAggs": [{ "type": "date_histogram", "field": "@timestamp", "id": "2" }], "metrics": [{ "type": "count", "id": "1" }] }`,
+		"raw_data":     `{ "timeField": "@timestamp", "bucketAggs": [], "metrics": [{ "type": "raw_data", "id": "1" }] }`,
+		"raw_document": `{ "timeField": "@timestamp", "bucketAggs": [], "metrics": [{ "type": "raw_document", "id": "1" }] }`,
+	} {
+		t.Run(name+" queries do not ask for highlights", func(t *testing.T) {
+			assert.NotContains(t, customPropsFor(t, body), "highlight")
+		})
+	}
+}
+
 func Test_Field_property(t *testing.T) {
 	from := time.Date(2018, 5, 15, 17, 50, 0, 0, time.UTC)
 	to := time.Date(2018, 5, 15, 17, 55, 0, 0, time.UTC)
