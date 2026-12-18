@@ -227,7 +227,7 @@ export class OpenSearchDatasource
     const isPPLLogQuery = isPPL && query.format === 'logs';
 
     switch (options.type) {
-      case SupplementaryQueryType.LogsVolume: {
+      case SupplementaryQueryType.LogsVolume:
         if (!isLuceneLogQuery && !isPPLLogQuery) {
           return undefined;
         }
@@ -237,7 +237,6 @@ export class OpenSearchDatasource
         }
 
         return this.buildLuceneLogsVolumeQuery(query);
-      }
 
       case SupplementaryQueryType.LogsSample:
         if (isPPL || !isTimeSeriesQuery(query)) {
