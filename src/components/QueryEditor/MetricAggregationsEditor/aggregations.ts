@@ -152,6 +152,9 @@ interface Logs extends BaseMetricAggregation {
   type: 'logs';
   settings?: {
     size?: string;
+    // The settings below are only used by log context queries and are not exposed in the query editor
+    sortDirection?: 'asc' | 'desc';
+    searchAfter?: unknown[];
   };
 }
 

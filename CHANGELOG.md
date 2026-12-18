@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased (minor)
 
+- Support `Show context` for Lucene Logs in [#1260](https://github.com/grafana/opensearch-datasource/pull/1260)
 - Show the `Logs sample` panel in Explore for Lucene Metric queries in [#1253](https://github.com/grafana/opensearch-datasource/pull/1253)
 - Add a `Time Zone` setting for the Lucene Metric query editor's date histogram which aligns buckets with midnight in the chosen time zone in [#1254](https://github.com/grafana/opensearch-datasource/pull/1254)
 - Highlight search terms in Lucene Logs query results in [#1255](https://github.com/grafana/opensearch-datasource/pull/1255)

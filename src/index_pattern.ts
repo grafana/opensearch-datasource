@@ -1,6 +1,6 @@
 import { toUtc, dateTime, DateTime } from '@grafana/data';
 
-const intervalMap: any = {
+export const intervalMap: any = {
   Hourly: { startOf: 'hour', amount: 'hours' },
   Daily: { startOf: 'day', amount: 'days' },
   Weekly: { startOf: 'isoWeek', amount: 'weeks' },
@@ -11,7 +11,7 @@ const intervalMap: any = {
 export class IndexPattern {
   private dateLocale = 'en';
 
-  constructor(private pattern: any, private interval?: string) {}
+  constructor(private pattern: any, readonly interval?: string) {}
 
   getIndexForToday() {
     if (this.interval) {
