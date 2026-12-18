@@ -15,6 +15,7 @@ import {
   isMetricAggregationWithSettings,
   isPipelineAggregation,
   isPipelineAggregationWithMultipleBucketPaths,
+  isSiblingPipelineAggregation,
   MetricAggregation,
   MetricAggregationType,
 } from './aggregations';
@@ -112,7 +113,9 @@ export const MetricEditor = ({ value }: Props) => {
           <MetricPicker
             className={cx(styles.color, segmentStyles)}
             onChange={(e) => dispatch(changeMetricField({ id: value.id, field: e.value?.id! }))}
-            options={previousMetrics}
+            // Sibling pipeline aggregations are hidden terms and pipeline pairs, not a metric that another pipeline
+            // aggregation can be applied to
+            options={previousMetrics.filter((m) => !isSiblingPipelineAggregation(m))}
             value={value.field}
           />
         )}

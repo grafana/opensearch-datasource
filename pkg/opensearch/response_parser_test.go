@@ -1464,6 +1464,90 @@ func Test_ResponseParser_test(t *testing.T) {
 	})
 }
 
+func TestResponseParser_sibling_pipeline_aggregations(t *testing.T) {
+	// A sibling pipeline metric sits next to its hidden terms aggregation in every bucket.
+	// The hidden aggregation must not be parsed as a user bucket aggregation or metric.
+	response := `{
+		"responses": [{
+			"aggregations": {
+				"2": {
+					"buckets": [
+						{
+							"key": 1000, "doc_count": 10,
+							"3": { "value": 30 },
+							"3_groupby": { "buckets": [
+								{ "key": "host-1", "doc_count": 5, "3_inner": { "value": 10 } },
+								{ "key": "host-2", "doc_count": 5, "3_inner": { "value": 20 } }
+							] }
+						},
+						{
+							"key": 2000, "doc_count": 12,
+							"3": { "value": null },
+							"3_groupby": { "buckets": [] }
+						}
+					]
+				}
+			}
+		}]
+	}`
+
+	run := func(t *testing.T, metric string, alias string) *backend.DataResponse {
+		t.Helper()
+		targets := []tsdbQuery{{
+			refId: "A",
+			body: `{
+				"timeField": "@timestamp",
+				"alias": "` + alias + `",
+				"metrics": [` + metric + `],
+				"bucketAggs": [{ "type": "date_histogram", "field": "@timestamp", "id": "2" }]
+			}`,
+		}}
+		rp, err := newResponseParserForTest(targets, response, nil, client.ConfiguredFields{TimeField: "@timestamp"}, nil)
+		require.NoError(t, err)
+		result, err := rp.parseResponse()
+		require.NoError(t, err)
+		res := result.Responses["A"]
+		return &res
+	}
+
+	for typ, outer := range map[string]string{"sum_bucket": "Sum", "max_bucket": "Max", "min_bucket": "Min", "avg_bucket": "Average"} {
+		t.Run(typ+" produces a series named after the outer and inner operation", func(t *testing.T) {
+			res := run(t, `{ "type": "`+typ+`", "id": "3", "field": "bytes", "settings": { "metric": "avg", "groupBy": "host" } }`, "")
+			require.Len(t, res.Frames, 1, "the hidden terms aggregation must not add series")
+			frame := res.Frames[0]
+			assert.Equal(t, outer+" of Average bytes per host", frame.Fields[1].Config.DisplayNameFromDS)
+			require.Equal(t, 2, frame.Fields[1].Len())
+			assert.EqualValues(t, 30, *frame.Fields[1].At(0).(*float64))
+			assert.Nil(t, frame.Fields[1].At(1).(*float64), "an empty result is a null value")
+		})
+	}
+
+	t.Run("names the series after the default inner stat", func(t *testing.T) {
+		res := run(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host" } }`, "")
+		assert.Equal(t, "Sum of Max bytes per host", res.Frames[0].Fields[1].Config.DisplayNameFromDS)
+	})
+
+	t.Run("names the series after each inner stat", func(t *testing.T) {
+		for stat, label := range map[string]string{"max": "Max", "min": "Min", "sum": "Sum", "avg": "Average"} {
+			t.Run(stat, func(t *testing.T) {
+				res := run(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "metric": "`+stat+`", "groupBy": "host" } }`, "")
+				assert.Equal(t, "Sum of "+label+" bytes per host", res.Frames[0].Fields[1].Config.DisplayNameFromDS)
+			})
+		}
+	})
+
+	t.Run("uses the alias when one is set", func(t *testing.T) {
+		res := run(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host" } }`, "{{metric}} {{field}}")
+		assert.Equal(t, "Sum Bucket bytes", res.Frames[0].Fields[1].Config.DisplayNameFromDS)
+	})
+
+	t.Run("works next to regular metrics and a hidden sibling metric emits no series", func(t *testing.T) {
+		res := run(t, `{ "type": "count", "id": "1" }, { "type": "sum_bucket", "id": "3", "field": "bytes", "hide": true, "settings": { "groupBy": "host" } }`, "")
+		require.Len(t, res.Frames, 1)
+		assert.Equal(t, "Count", res.Frames[0].Fields[1].Config.DisplayNameFromDS)
+	})
+}
+
 func TestProcessLogsResponse_creates_correct_data_frame_fields(t *testing.T) {
 	// creates correct data frame fields
 	targets := []tsdbQuery{{

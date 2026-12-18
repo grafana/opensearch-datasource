@@ -7,6 +7,7 @@ import (
 	"github.com/bitly/go-simplejson"
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
 	"github.com/grafana/opensearch-datasource/pkg/opensearch/client"
+	"github.com/grafana/opensearch-datasource/pkg/utils"
 )
 
 // Query represents the time series query model of the datasource
@@ -82,6 +83,10 @@ var metricAggType = map[string]string{
 	"cumulative_sum": "Cumulative Sum",
 	"derivative":     "Derivative",
 	"bucket_script":  "Bucket Script",
+	"sum_bucket":     "Sum Bucket",
+	"max_bucket":     "Max Bucket",
+	"min_bucket":     "Min Bucket",
+	"avg_bucket":     "Average Bucket",
 	"raw_document":   "Raw Document",
 }
 
@@ -106,6 +111,70 @@ var pipelineAggType = map[string]string{
 
 var pipelineAggWithMultipleBucketPathsType = map[string]string{
 	"bucket_script": "bucket_script",
+}
+
+// Sibling pipeline aggregations are composite metrics: they emit a hidden
+// terms aggregation (group-by field with an inner stat) plus an OpenSearch
+// sibling pipeline aggregation over it. They are deliberately not part of
+// pipelineAggType, whose buckets_path machinery references other metric rows.
+var siblingPipelineAggType = map[string]string{
+	"sum_bucket": "sum_bucket",
+	"max_bucket": "max_bucket",
+	"min_bucket": "min_bucket",
+	"avg_bucket": "avg_bucket",
+}
+
+// siblingAggOuterName maps a sibling pipeline aggregation type to the word
+// used for its outer operation in generated series names, e.g. "Sum of Max".
+var siblingAggOuterName = map[string]string{
+	"sum_bucket": "Sum",
+	"max_bucket": "Max",
+	"min_bucket": "Min",
+	"avg_bucket": "Average",
+}
+
+var validSiblingInnerStats = map[string]struct{}{
+	"max": {},
+	"min": {},
+	"sum": {},
+	"avg": {},
+}
+
+const (
+	defaultSiblingInnerStat   = "max"
+	defaultSiblingBucketLimit = 500
+	// maxSiblingBucketLimit is a conservative cap just below OpenSearch's
+	// default search.max_buckets ceiling (65536), which bounds the total buckets
+	// a request may create across all aggregations.
+	maxSiblingBucketLimit = 65535
+)
+
+func isSiblingPipelineAgg(metricType string) bool {
+	_, ok := siblingPipelineAggType[metricType]
+	return ok
+}
+
+// siblingInnerStat returns the stat computed per group by a sibling pipeline aggregation,
+// falling back to the default when the setting is missing or unknown.
+func siblingInnerStat(m *MetricAgg) string {
+	inner := m.Settings.Get("metric").MustString()
+	if _, ok := validSiblingInnerStats[inner]; !ok {
+		return defaultSiblingInnerStat
+	}
+	return inner
+}
+
+// siblingBucketLimit returns the number of groups (terms size) of a sibling pipeline
+// aggregation, defaulting invalid values and capping at maxSiblingBucketLimit.
+func siblingBucketLimit(m *MetricAgg) int {
+	limit := utils.StringToIntWithDefaultValue(m.Settings.Get("limit").MustString(), defaultSiblingBucketLimit)
+	if limit < 1 {
+		return defaultSiblingBucketLimit
+	}
+	if limit > maxSiblingBucketLimit {
+		return maxSiblingBucketLimit
+	}
+	return limit
 }
 
 func isPipelineAgg(metricType string) bool {

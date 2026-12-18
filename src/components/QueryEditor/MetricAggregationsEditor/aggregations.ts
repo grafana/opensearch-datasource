@@ -7,6 +7,8 @@ export type PipelineMetricAggregationType =
   | 'cumulative_sum'
   | 'bucket_script';
 
+export type SiblingPipelineMetricAggregationType = 'sum_bucket' | 'max_bucket' | 'min_bucket' | 'avg_bucket';
+
 export type MetricAggregationType =
   | 'count'
   | 'avg'
@@ -19,7 +21,8 @@ export type MetricAggregationType =
   | 'raw_document'
   | 'raw_data'
   | 'logs'
-  | PipelineMetricAggregationType;
+  | PipelineMetricAggregationType
+  | SiblingPipelineMetricAggregationType;
 
 interface BaseMetricAggregation {
   id: string;
@@ -269,6 +272,40 @@ export interface BucketScript extends PipelineMetricAggregationWithMultipleBucke
   };
 }
 
+export interface BaseSiblingPipelineMetricAggregation extends MetricAggregationWithField {
+  type: SiblingPipelineMetricAggregationType;
+  settings?: {
+    /**
+     * The inner stat calculated per group before combining (max, min, sum or avg)
+     */
+    metric?: string;
+    /**
+     * Field whose values define the groups, e.g. the host name
+     */
+    groupBy?: string;
+    /**
+     * Maximum number of groups (terms size)
+     */
+    limit?: string;
+  };
+}
+
+export interface SumBucket extends BaseSiblingPipelineMetricAggregation {
+  type: 'sum_bucket';
+}
+
+export interface MaxBucket extends BaseSiblingPipelineMetricAggregation {
+  type: 'max_bucket';
+}
+
+export interface MinBucket extends BaseSiblingPipelineMetricAggregation {
+  type: 'min_bucket';
+}
+
+export interface AvgBucket extends BaseSiblingPipelineMetricAggregation {
+  type: 'avg_bucket';
+}
+
 type PipelineMetricAggregation = MovingAverage | Derivative | CumulativeSum | BucketScript;
 
 export type MetricAggregationWithSettings =
@@ -286,7 +323,11 @@ export type MetricAggregationWithSettings =
   | Average
   | MovingAverage
   | MovingFunction
-  | Logs;
+  | Logs
+  | SumBucket
+  | MaxBucket
+  | MinBucket
+  | AvgBucket;
 
 export type MetricAggregationWithMeta = ExtendedStats;
 
@@ -313,6 +354,10 @@ export const isPipelineAggregationWithMultipleBucketPaths = (
   metric: BaseMetricAggregation | PipelineMetricAggregationWithMultipleBucketPaths
 ): metric is PipelineMetricAggregationWithMultipleBucketPaths =>
   metricAggregationConfig[metric.type].supportsMultipleBucketPaths;
+
+export const isSiblingPipelineAggregation = (
+  metric: BaseMetricAggregation | BaseSiblingPipelineMetricAggregation
+): metric is BaseSiblingPipelineMetricAggregation => !!metricAggregationConfig[metric.type].isSiblingPipelineAgg;
 
 export const isMetricAggregationWithMissingSupport = (
   metric: BaseMetricAggregation | MetricAggregationWithMissingSupport
@@ -347,6 +392,10 @@ export const METRIC_AGGREGATION_TYPES = [
   'derivative',
   'cumulative_sum',
   'bucket_script',
+  'sum_bucket',
+  'max_bucket',
+  'min_bucket',
+  'avg_bucket',
 ];
 
 export const isMetricAggregationType = (s: MetricAggregationType | string): s is MetricAggregationType =>

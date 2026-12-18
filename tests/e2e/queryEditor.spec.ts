@@ -163,6 +163,36 @@ test.describe('Query editor', () => {
       expect(rowCount(getBody())).toBeGreaterThan(0);
     });
 
+    test('Metric: should compute sibling pipeline aggregations per group', async ({ page, explorePage }) => {
+      const sibling = async (type: string) => {
+        const query = luceneQuery.metric();
+        query.metrics = [
+          { id: '1', type: 'count' },
+          { id: '3', type, field: 'bytes', settings: { metric: 'max', groupBy: 'host', limit: '500' } },
+        ] as typeof query.metrics;
+        query.bucketAggs = [{ id: '2', type: 'date_histogram', settings: { interval: '1d' } }];
+        const { responsePromise, getBody } = waitForQueryDataResponseWithBody(explorePage);
+        await page.goto(exploreUrl(LOGS_DATASOURCE_UID, query));
+        await responsePromise;
+        const frames = (getBody()?.results?.A?.frames ?? []) as Array<{
+          schema?: { fields?: Array<{ config?: { displayNameFromDS?: string } }> };
+          data?: { values?: number[][] };
+        }>;
+        // The hidden terms aggregation must not add a series next to Count and the sibling metric
+        expect(frames).toHaveLength(2);
+        return {
+          name: frames[1]?.schema?.fields?.[1]?.config?.displayNameFromDS,
+          value: frames[1]?.data?.values?.[1]?.[0],
+        };
+      };
+
+      // The fixture has four hosts, whose largest `bytes` are 9695, 9289, 9959 and 9583
+      expect(await sibling('sum_bucket')).toEqual({ name: 'Sum of Max bytes per host', value: 38526 });
+      expect(await sibling('max_bucket')).toEqual({ name: 'Max of Max bytes per host', value: 9959 });
+      expect(await sibling('min_bucket')).toEqual({ name: 'Min of Max bytes per host', value: 9289 });
+      expect(await sibling('avg_bucket')).toEqual({ name: 'Average of Max bytes per host', value: 9631.5 });
+    });
+
     test('Raw Data: should narrow the result set with a Lucene filter', async ({ page, explorePage }) => {
       const unfiltered = waitForQueryDataResponseWithBody(explorePage);
       await page.goto(exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.rawData()));

@@ -7,9 +7,11 @@ import {
   MetricAggregation,
   isMetricAggregationWithInlineScript,
   isMetricAggregationWithMissingSupport,
+  isSiblingPipelineAggregation,
   ExtendedStat,
 } from '../aggregations';
 import { BucketScriptSettingsEditor } from './BucketScriptSettingsEditor';
+import { SiblingBucketSettingsEditor } from './SiblingBucketSettingsEditor';
 import { SettingField } from './SettingField';
 import { SettingsEditorContainer } from '../../SettingsEditorContainer';
 import { useDescription } from './useDescription';
@@ -52,6 +54,8 @@ export const SettingsEditor = ({ metric, previousMetrics }: Props) => {
       {metric.type === 'bucket_script' && (
         <BucketScriptSettingsEditor value={metric} previousMetrics={previousMetrics} />
       )}
+
+      {isSiblingPipelineAggregation(metric) && <SiblingBucketSettingsEditor metric={metric} />}
 
       {metric.type === 'cardinality' && (
         <SettingField label="Precision Threshold" metric={metric} settingName="precision_threshold" />

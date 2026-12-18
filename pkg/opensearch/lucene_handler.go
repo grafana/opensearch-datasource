@@ -322,6 +322,11 @@ func processTimeSeriesQuery(q *Query, b *client.SearchRequestBuilder, fromMs int
 			continue
 		}
 
+		if isSiblingPipelineAgg(m.Type) {
+			addSiblingPipelineAgg(aggBuilder, m)
+			continue
+		}
+
 		if isPipelineAgg(m.Type) {
 			if isPipelineAggWithMultipleBucketPaths(m.Type) {
 				if len(m.PipelineVariables) > 0 {
@@ -381,6 +386,29 @@ func processTimeSeriesQuery(q *Query, b *client.SearchRequestBuilder, fromMs int
 			})
 		}
 	}
+}
+
+// addSiblingPipelineAgg emits the pair of aggregations behind a composite
+// metric such as Sum Bucket: a hidden terms aggregation grouping documents by
+// the groupBy field (with the inner stat nested inside), and the sibling
+// pipeline aggregation combining the per-group results. The hidden terms
+// aggregation is not part of the query model's bucket aggregations, so the
+// response parser never recurses into it.
+func addSiblingPipelineAgg(aggBuilder client.AggBuilder, m *MetricAgg) {
+	groupBy := m.Settings.Get("groupBy").MustString()
+	if groupBy == "" || m.Field == "" {
+		// An empty groupBy or field would produce an invalid OpenSearch query.
+		return
+	}
+
+	groupByID := m.ID + "_groupby"
+	innerID := m.ID + "_inner"
+
+	aggBuilder.Terms(groupByID, groupBy, func(a *client.TermsAggregation, b client.AggBuilder) {
+		a.Size = siblingBucketLimit(m)
+		b.Metric(innerID, siblingInnerStat(m), m.Field, nil)
+	})
+	aggBuilder.Pipeline(m.ID, m.Type, groupByID+">"+innerID, nil)
 }
 
 func getPipelineAggField(m *MetricAgg) string {
@@ -543,6 +571,11 @@ func addTermsAgg(aggBuilder client.AggBuilder, bucketAgg *BucketAgg, metrics []*
 					if m.ID == metricId {
 						if m.Type == "count" {
 							a.Order["_count"] = bucketAgg.Settings.Get("order").MustString("desc")
+						} else if isSiblingPipelineAgg(m.Type) {
+							// Sibling composites (sum_bucket, max_bucket, ...) are hidden
+							// terms+pipeline pairs, not a metric that exists inside this
+							// terms bucket. Ordering by one would emit an invalid nested
+							// aggregation, so fall back to not emitting the order for this key.
 						} else {
 							a.Order[orderBy] = bucketAgg.Settings.Get("order").MustString("desc")
 							b.Metric(m.ID, m.Type, m.Field, nil)

@@ -3,6 +3,7 @@ package opensearch
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -1017,6 +1018,126 @@ func TestExecuteTimeSeriesQuery(t *testing.T) {
 			req := c.pplRequest[0]
 			assert.Equal(t, "source = index | where `@timestamp` >= timestamp('2018-05-15 17:50:00') and `@timestamp` <= timestamp('2018-05-15 17:55:00') | stats count(response) by timestamp", req.Query)
 		})
+	})
+}
+
+func TestExecuteTimeSeriesQuery_sibling_pipeline_aggregations(t *testing.T) {
+	from := time.Date(2018, 5, 15, 17, 50, 0, 0, time.UTC)
+	to := time.Date(2018, 5, 15, 17, 55, 0, 0, time.UTC)
+
+	build := func(t *testing.T, metric string, extraBucketAggs ...string) *client.SearchRequest {
+		t.Helper()
+		bucketAggs := append(extraBucketAggs, `{ "type": "date_histogram", "field": "@timestamp", "id": "2" }`)
+		c := newFakeClient(client.OpenSearch, "2.19.0")
+		_, err := executeTsdbQuery(c, `{
+			"timeField": "@timestamp",
+			"bucketAggs": [`+strings.Join(bucketAggs, ",")+`],
+			"metrics": [{ "type": "count", "id": "1" }, `+metric+`]
+		}`, from, to, 15*time.Second)
+		require.NoError(t, err)
+		return c.multisearchRequests[0].Requests[0]
+	}
+
+	// aggsOf returns the aggregations nested directly under the date histogram
+	aggsOf := func(sr *client.SearchRequest) map[string]*client.AggContainer {
+		out := map[string]*client.AggContainer{}
+		for _, a := range sr.Aggs[len(sr.Aggs)-1].Aggregation.Aggs {
+			out[a.Key] = a.Aggregation
+		}
+		return out
+	}
+
+	for _, typ := range []string{"sum_bucket", "max_bucket", "min_bucket", "avg_bucket"} {
+		t.Run(typ+" emits a hidden terms aggregation with the inner stat and a sibling pipeline aggregation", func(t *testing.T) {
+			sr := build(t, `{ "type": "`+typ+`", "id": "3", "field": "bytes", "settings": { "metric": "avg", "groupBy": "host", "limit": "50" } }`)
+			aggs := aggsOf(sr)
+			require.Contains(t, aggs, "3_groupby")
+			require.Contains(t, aggs, "3")
+
+			terms := aggs["3_groupby"].Aggregation.(*client.TermsAggregation)
+			assert.Equal(t, "host", terms.Field)
+			assert.Equal(t, 50, terms.Size)
+			assert.Empty(t, terms.Order)
+
+			inner := aggs["3_groupby"].Aggs
+			require.Len(t, inner, 1)
+			assert.Equal(t, "3_inner", inner[0].Key)
+			assert.Equal(t, "avg", inner[0].Aggregation.Type)
+			assert.Equal(t, "bytes", inner[0].Aggregation.Aggregation.(*client.MetricAggregation).Field)
+
+			assert.Equal(t, typ, aggs["3"].Type)
+			assert.Equal(t, "3_groupby>3_inner", aggs["3"].Aggregation.(*client.PipelineAggregation).BucketPath)
+		})
+	}
+
+	t.Run("defaults the inner stat to max and the limit to 500", func(t *testing.T) {
+		aggs := aggsOf(build(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host" } }`))
+		assert.Equal(t, 500, aggs["3_groupby"].Aggregation.(*client.TermsAggregation).Size)
+		assert.Equal(t, "max", aggs["3_groupby"].Aggs[0].Aggregation.Type)
+	})
+
+	for name, tc := range map[string]struct {
+		settings string
+		want     int
+	}{
+		"an invalid limit":           {`"limit": "abc"`, 500},
+		"a zero limit":               {`"limit": "0"`, 500},
+		"a negative limit":           {`"limit": "-3"`, 500},
+		"a limit above the cap":      {`"limit": "1000000"`, 65535},
+		"a limit exactly at the cap": {`"limit": "65535"`, 65535},
+		"a limit just below the cap": {`"limit": "65534"`, 65534},
+	} {
+		t.Run("handles "+name, func(t *testing.T) {
+			aggs := aggsOf(build(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host", `+tc.settings+` } }`))
+			assert.Equal(t, tc.want, aggs["3_groupby"].Aggregation.(*client.TermsAggregation).Size)
+		})
+	}
+
+	t.Run("falls back to the max stat for an unknown inner stat", func(t *testing.T) {
+		aggs := aggsOf(build(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host", "metric": "" } }`))
+		assert.Equal(t, "max", aggs["3_groupby"].Aggs[0].Aggregation.Type)
+	})
+
+	t.Run("is skipped when field or groupBy is missing", func(t *testing.T) {
+		for _, metric := range []string{
+			`{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "metric": "max" } }`,
+			`{ "type": "sum_bucket", "id": "3", "settings": { "groupBy": "host" } }`,
+		} {
+			aggs := aggsOf(build(t, metric))
+			assert.NotContains(t, aggs, "3")
+			assert.NotContains(t, aggs, "3_groupby")
+		}
+	})
+
+	t.Run("emits one pair per sibling metric next to regular metrics", func(t *testing.T) {
+		sr := build(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host" } }, { "type": "max_bucket", "id": "4", "field": "bytes", "settings": { "groupBy": "service" } }, { "type": "avg", "id": "5", "field": "bytes" }`)
+		aggs := aggsOf(sr)
+		for _, key := range []string{"3", "3_groupby", "4", "4_groupby", "5"} {
+			assert.Contains(t, aggs, key)
+		}
+	})
+
+	t.Run("is nested in the innermost bucket aggregation", func(t *testing.T) {
+		sr := build(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host" } }`,
+			`{ "type": "terms", "field": "service", "id": "4", "settings": { "size": "5", "order": "asc", "orderBy": "_term" } }`)
+		require.Equal(t, "4", sr.Aggs[0].Key)
+		dateHistogram := sr.Aggs[0].Aggregation.Aggs[0]
+		require.Equal(t, "2", dateHistogram.Key)
+		keys := []string{}
+		for _, a := range dateHistogram.Aggregation.Aggs {
+			keys = append(keys, a.Key)
+		}
+		assert.ElementsMatch(t, []string{"3", "3_groupby"}, keys)
+	})
+
+	t.Run("a terms aggregation does not order by a sibling pipeline metric", func(t *testing.T) {
+		sr := build(t, `{ "type": "sum_bucket", "id": "3", "field": "bytes", "settings": { "groupBy": "host" } }`,
+			`{ "type": "terms", "field": "service", "id": "4", "settings": { "size": "5", "order": "asc", "orderBy": "3" } }`)
+		terms := sr.Aggs[0].Aggregation.Aggregation.(*client.TermsAggregation)
+		assert.Empty(t, terms.Order)
+		for _, a := range sr.Aggs[0].Aggregation.Aggs {
+			assert.NotEqual(t, "3", a.Key, "the terms aggregation must not nest the sibling metric")
+		}
 	})
 }
 
