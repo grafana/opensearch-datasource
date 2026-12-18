@@ -8,15 +8,18 @@ import {
   DateTime,
   Field,
   FieldType,
+  LogRowContextQueryDirection,
+  LogRowModel,
   MetricFindValue,
   SupplementaryQueryType,
   TimeRange,
+  createDataFrame,
   toUtc,
 } from '@grafana/data';
 import _ from 'lodash';
-import { enhanceDataFrame, OpenSearchDatasource } from './opensearchDatasource';
+import { createContextTimeRange, enhanceDataFrame, OpenSearchDatasource } from './opensearchDatasource';
 import { DataSourceWithBackend } from '@grafana/runtime';
-import { Flavor, OpenSearchOptions, OpenSearchQuery, QueryType } from './types';
+import { Flavor, LuceneQueryType, OpenSearchOptions, OpenSearchQuery, QueryType } from './types';
 import { DateHistogram, Filters } from './components/QueryEditor/BucketAggregationsEditor/aggregations';
 import { matchers } from './dependencies/matchers';
 import { firstValueFrom, lastValueFrom, of } from 'rxjs';
@@ -1202,6 +1205,94 @@ describe('OpenSearchDatasource', function (this: any) {
     });
   });
 
+  describe('getLogRowContext', () => {
+    const ROW_TIME = Date.UTC(2023, 1, 8, 15, 10, 55);
+
+    function createRow(withSort = true): LogRowModel {
+      const dataFrame = createDataFrame({
+        refId: 'A',
+        fields: [
+          { name: '@timestamp', type: FieldType.time, values: [ROW_TIME] },
+          ...(withSort ? [{ name: 'sort', type: FieldType.other, values: [[ROW_TIME, 42]] }] : []),
+        ],
+      });
+      return { dataFrame, rowIndex: 0, timeEpochMs: ROW_TIME } as unknown as LogRowModel;
+    }
+
+    function createContextDatasource(jsonData: Partial<OpenSearchOptions> = {}) {
+      createDatasource({
+        url: OPENSEARCH_MOCK_URL,
+        jsonData: { database: 'logs', version: '2.0.0', ...jsonData } as OpenSearchOptions,
+      } as DataSourceInstanceSettings<OpenSearchOptions>);
+      return ctx.ds;
+    }
+
+    function lastRequest(): DataQueryRequest<OpenSearchQuery> {
+      return mockedSuperQuery.mock.calls[mockedSuperQuery.mock.calls.length - 1][0];
+    }
+
+    beforeEach(() => {
+      mockedSuperQuery.mockImplementation(() => of({ data: [] }));
+    });
+
+    it('builds a backward Lucene logs query using the row sort values as cursor', async () => {
+      await createContextDatasource().getLogRowContext(createRow(), {
+        direction: LogRowContextQueryDirection.Backward,
+        limit: 25,
+      });
+
+      const request = lastRequest();
+      expect(request.app).toBe(CoreApp.Explore);
+      const target = request.targets[0];
+      expect(target.queryType).toBe(QueryType.Lucene);
+      expect(target.luceneQueryType).toBe(LuceneQueryType.Logs);
+      expect(target.index).toBeUndefined();
+      expect(target.metrics).toEqual([
+        { type: 'logs', id: '1', settings: { size: '25', sortDirection: 'desc', searchAfter: [ROW_TIME, 42] } },
+      ]);
+    });
+
+    it('builds a forward Lucene logs query sorted ascending with the default limit', async () => {
+      await createContextDatasource().getLogRowContext(createRow(), {
+        direction: LogRowContextQueryDirection.Forward,
+      });
+
+      const settings = (lastRequest().targets[0].metrics![0] as any).settings;
+      expect(settings.sortDirection).toBe('asc');
+      expect(settings.size).toBe('10');
+    });
+
+    it('falls back to the row timestamp when the row has no sort values', async () => {
+      await createContextDatasource().getLogRowContext(createRow(false), {
+        direction: LogRowContextQueryDirection.Backward,
+      });
+
+      expect((lastRequest().targets[0].metrics![0] as any).settings.searchAfter).toEqual([ROW_TIME]);
+    });
+
+    it('uses the index of the original query when it overrides the default', async () => {
+      await createContextDatasource().getLogRowContext(
+        createRow(),
+        { direction: LogRowContextQueryDirection.Backward },
+        { refId: 'A', index: 'other-index' }
+      );
+
+      expect(lastRequest().targets[0].index).toBe('other-index');
+    });
+
+    it('requests 7 intervals around the row when an interval pattern is provided', async () => {
+      const ds = createContextDatasource({ database: '[logs-]YYYY.MM.DD', interval: 'Daily' });
+
+      await ds.getLogRowContext(createRow(), { direction: LogRowContextQueryDirection.Backward });
+      expect(lastRequest().range.from.valueOf()).toBe(Date.UTC(2023, 1, 1));
+      expect(lastRequest().range.to.valueOf()).toBe(ROW_TIME);
+
+      await ds.getLogRowContext(createRow(), { direction: LogRowContextQueryDirection.Forward });
+      expect(lastRequest().range.from.valueOf()).toBe(ROW_TIME);
+      expect(lastRequest().range.to.valueOf()).toBe(Date.UTC(2023, 1, 15));
+    });
+  });
+
   describe('getIndices', () => {
     beforeEach(() => {
       ctx.ds = new OpenSearchDatasource({} as DataSourceInstanceSettings<OpenSearchOptions>);
@@ -1332,6 +1423,21 @@ describe('OpenSearchDatasource', function (this: any) {
 
       expect(result).toEqual([{ text: '2023-11-14T22:13:20.000Z', value: '1700000000000' }]);
     });
+  });
+});
+
+describe('createContextTimeRange', () => {
+  const ROW_TIME = Date.UTC(2023, 1, 8, 15, 10, 55);
+  const SEVEN_HOURS = 7 * 3600 * 1000;
+
+  it('uses 7 hours around the row without an index pattern', () => {
+    const back = createContextTimeRange(ROW_TIME, LogRowContextQueryDirection.Backward);
+    expect(back.from.valueOf()).toBe(ROW_TIME - SEVEN_HOURS);
+    expect(back.to.valueOf()).toBe(ROW_TIME);
+
+    const fwd = createContextTimeRange(ROW_TIME, LogRowContextQueryDirection.Forward);
+    expect(fwd.from.valueOf()).toBe(ROW_TIME);
+    expect(fwd.to.valueOf()).toBe(ROW_TIME + SEVEN_HOURS);
   });
 });
 

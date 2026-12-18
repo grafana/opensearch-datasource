@@ -2,6 +2,7 @@ package opensearch
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -1345,6 +1346,55 @@ func Test_executeTimeSeriesQuery_logs_highlight(t *testing.T) {
 			assert.NotContains(t, customPropsFor(t, body), "highlight")
 		})
 	}
+}
+
+func Test_executeTimeSeriesQuery_log_context(t *testing.T) {
+	from := time.Date(2018, 5, 15, 17, 50, 0, 0, time.UTC)
+	to := time.Date(2018, 5, 15, 17, 55, 0, 0, time.UTC)
+
+	requestFor := func(t *testing.T, settings string) client.SearchRequest {
+		t.Helper()
+		c := newFakeClient(client.OpenSearch, "2.19.0")
+		_, err := executeTsdbQuery(c, `{
+			"timeField": "@timestamp",
+			"query": "",
+			"bucketAggs": [],
+			"metrics": [{ "type": "logs", "id": "1", "settings": `+settings+` }]
+		}`, from, to, 15*time.Second)
+		require.NoError(t, err)
+		return *c.multisearchRequests[0].Requests[0]
+	}
+
+	sortOf := func(r client.SearchRequest) []map[string]map[string]string { return r.Sort }
+
+	t.Run("sorts desc with a _doc tiebreaker and sets no cursor for regular queries", func(t *testing.T) {
+		r := requestFor(t, `{}`)
+		assert.Equal(t, []map[string]map[string]string{
+			{"@timestamp": {"order": "desc", "unmapped_type": "boolean"}},
+			{"_doc": {"order": "desc"}},
+		}, sortOf(r))
+		assert.NotContains(t, r.CustomProps, "search_after")
+	})
+
+	t.Run("sorts desc with a _doc tiebreaker and sets search_after for backward context queries", func(t *testing.T) {
+		r := requestFor(t, `{ "size": "10", "sortDirection": "desc", "searchAfter": [1526406600000, 42] }`)
+		assert.Equal(t, []map[string]map[string]string{
+			{"@timestamp": {"order": "desc", "unmapped_type": "boolean"}},
+			{"_doc": {"order": "desc"}},
+		}, sortOf(r))
+		assert.Equal(t, 10, r.Size)
+		assert.Equal(t, []any{json.Number("1526406600000"), json.Number("42")}, r.CustomProps["search_after"])
+	})
+
+	t.Run("sorts asc with a _doc tiebreaker and sets search_after for forward context queries", func(t *testing.T) {
+		r := requestFor(t, `{ "size": "10", "sortDirection": "asc", "searchAfter": [1526406600000, 42] }`)
+		assert.Equal(t, []map[string]map[string]string{
+			{"@timestamp": {"order": "asc", "unmapped_type": "boolean"}},
+			{"_doc": {"order": "asc"}},
+		}, sortOf(r))
+		assert.Equal(t, 10, r.Size)
+		assert.Equal(t, []any{json.Number("1526406600000"), json.Number("42")}, r.CustomProps["search_after"])
+	})
 }
 
 func Test_executeTimeSeriesQuery_date_histogram_time_zone(t *testing.T) {

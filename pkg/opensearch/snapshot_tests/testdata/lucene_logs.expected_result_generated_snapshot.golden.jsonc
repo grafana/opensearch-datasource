@@ -16,23 +16,23 @@
 //      "preferredVisualisationType": "logs"
 //  }
 //  Name: 
-//  Dimensions: 33 Fields by 93 Rows
-//  +-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------+-----------------+--------------------------------+-----------------------------------------+---------------------+--------------------+-------------------+------------------------+------------------------+------------------+-------------------+--------------------------+---------------------+-------------------+----------------------+-----------------------+-----------------+----------------------+---------------------+--------------------------------------+-----------------------+----------------------+---------------------+--------------------------+--------------------------+--------------------+---------------------+----------------------+-------------------------------------------+--------------------------+------------------+
-//  | Name: timestamp               | Name: _source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Name: AvgTicketPrice | Name: Cancelled | Name: Carrier                  | Name: Dest                              | Name: DestAirportID | Name: DestCityName | Name: DestCountry | Name: DestLocation.lat | Name: DestLocation.lon | Name: DestRegion | Name: DestWeather | Name: DistanceKilometers | Name: DistanceMiles | Name: FlightDelay | Name: FlightDelayMin | Name: FlightDelayType | Name: FlightNum | Name: FlightTimeHour | Name: FlightTimeMin | Name: Origin                         | Name: OriginAirportID | Name: OriginCityName | Name: OriginCountry | Name: OriginLocation.lat | Name: OriginLocation.lon | Name: OriginRegion | Name: OriginWeather | Name: _id            | Name: _index                              | Name: _type              | Name: dayOfWeek  |
-//  | Labels:                       | Labels:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Labels:              | Labels:         | Labels:                        | Labels:                                 | Labels:             | Labels:            | Labels:           | Labels:                | Labels:                | Labels:          | Labels:           | Labels:                  | Labels:             | Labels:           | Labels:              | Labels:               | Labels:         | Labels:              | Labels:             | Labels:                              | Labels:               | Labels:              | Labels:             | Labels:                  | Labels:                  | Labels:            | Labels:             | Labels:              | Labels:                                   | Labels:                  | Labels:          |
-//  | Type: []*time.Time            | Type: []*string                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Type: []*float64     | Type: []*bool   | Type: []*string                | Type: []*string                         | Type: []*string     | Type: []*string    | Type: []*string   | Type: []*string        | Type: []*string        | Type: []*string  | Type: []*string   | Type: []*float64         | Type: []*float64    | Type: []*bool     | Type: []*float64     | Type: []*string       | Type: []*string | Type: []*float64     | Type: []*float64    | Type: []*string                      | Type: []*string       | Type: []*string      | Type: []*string     | Type: []*string          | Type: []*string          | Type: []*string    | Type: []*string     | Type: []*string      | Type: []*string                           | Type: []*json.RawMessage | Type: []*float64 |
-//  +-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------+-----------------+--------------------------------+-----------------------------------------+---------------------+--------------------+-------------------+------------------------+------------------------+------------------+-------------------+--------------------------+---------------------+-------------------+----------------------+-----------------------+-----------------+----------------------+---------------------+--------------------------------------+-----------------------+----------------------+---------------------+--------------------------+--------------------------+--------------------+---------------------+----------------------+-------------------------------------------+--------------------------+------------------+
-//  | 2023-04-09 18:13:09 +0000 UTC | {"AvgTicketPrice":1073.8100029687585,"Cancelled":true,"Carrier":"OpenSearch-Air","Dest":"Verona Villafranca Airport","DestAirportID":"VR10","DestCityName":"Verona","DestCountry":"IT","DestLocation.lat":"45.395699","DestLocation.lon":"10.8885","DestRegion":"IT-34","DestWeather":"Damaging Wind","DistanceKilometers":9093.616522312619,"DistanceMiles":5650.511340218511,"FlightDelay":true,"FlightDelayMin":195,"FlightDelayType":"Carrier Delay","FlightNum":"HHWEFAG","FlightTimeHour":17.028206851988816,"FlightTimeMin":1021.692411119329,"Origin":"New Chitose Airport","OriginAirportID":"CTS","OriginCityName":"Chitose / Tomakomai","OriginCountry":"JP","OriginLocation.lat":"42.77519989","OriginLocation.lon":"141.6920013","OriginRegion":"SE-BD","OriginWeather":"Clear","dayOfWeek":6,"timestamp":"2023-04-09T18:13:09"}                                  | 1073.8100029687585   | true            | OpenSearch-Air                 | Verona Villafranca Airport              | VR10                | Verona             | IT                | 45.395699              | 10.8885                | IT-34            | Damaging Wind     | 9093.616522312619        | 5650.511340218511   | true              | 195                  | Carrier Delay         | HHWEFAG         | 17.028206851988816   | 1021.692411119329   | New Chitose Airport                  | CTS                   | Chitose / Tomakomai  | JP                  | 42.77519989              | 141.6920013              | SE-BD              | Clear               | avZCzIYB61inuqGyfZTP | opensearch_dashboards_sample_data_flights | null                     | 6                |
-//  | 2023-04-09 16:57:01 +0000 UTC | {"AvgTicketPrice":355.6157523064795,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Xi'an Xianyang International Airport","DestAirportID":"XIY","DestCityName":"Xi'an","DestCountry":"CN","DestLocation.lat":"34.447102","DestLocation.lon":"108.751999","DestRegion":"SE-BD","DestWeather":"Sunny","DistanceKilometers":0,"DistanceMiles":0,"FlightDelay":true,"FlightDelayMin":165,"FlightDelayType":"Carrier Delay","FlightNum":"C32CL1J","FlightTimeHour":2.75,"FlightTimeMin":165,"Origin":"Xi'an Xianyang International Airport","OriginAirportID":"XIY","OriginCityName":"Xi'an","OriginCountry":"CN","OriginLocation.lat":"34.447102","OriginLocation.lon":"108.751999","OriginRegion":"SE-BD","OriginWeather":"Hail","dayOfWeek":6,"timestamp":"2023-04-09T16:57:01"}                                                                            | 355.6157523064795    | false           | OpenSearch Dashboards Airlines | Xi'an Xianyang International Airport    | XIY                 | Xi'an              | CN                | 34.447102              | 108.751999             | SE-BD            | Sunny             | 0                        | 0                   | true              | 165                  | Carrier Delay         | C32CL1J         | 2.75                 | 165                 | Xi'an Xianyang International Airport | XIY                   | Xi'an                | CN                  | 34.447102                | 108.751999               | SE-BD              | Hail                | 8vZCzIYB61inuqGyfJO- | opensearch_dashboards_sample_data_flights | null                     | 6                |
-//  | 2023-04-09 12:27:52 +0000 UTC | {"AvgTicketPrice":594.0540183976791,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Xi'an Xianyang International Airport","DestAirportID":"XIY","DestCityName":"Xi'an","DestCountry":"CN","DestLocation.lat":"34.447102","DestLocation.lon":"108.751999","DestRegion":"SE-BD","DestWeather":"Rain","DistanceKilometers":3566.185736018838,"DistanceMiles":2215.9250825297995,"FlightDelay":true,"FlightDelayMin":315,"FlightDelayType":"Carrier Delay","FlightNum":"2NUO9LB","FlightTimeHour":9.822032994895945,"FlightTimeMin":589.3219796937567,"Origin":"Rajiv Gandhi International Airport","OriginAirportID":"HYD","OriginCityName":"Hyderabad","OriginCountry":"IN","OriginLocation.lat":"17.23131752","OriginLocation.lon":"78.42985535","OriginRegion":"SE-BD","OriginWeather":"Clear","dayOfWeek":6,"timestamp":"2023-04-09T12:27:52"}           | 594.0540183976791    | false           | OpenSearch Dashboards Airlines | Xi'an Xianyang International Airport    | XIY                 | Xi'an              | CN                | 34.447102              | 108.751999             | SE-BD            | Rain              | 3566.185736018838        | 2215.9250825297995  | true              | 315                  | Carrier Delay         | 2NUO9LB         | 9.822032994895945    | 589.3219796937567   | Rajiv Gandhi International Airport   | HYD                   | Hyderabad            | IN                  | 17.23131752              | 78.42985535              | SE-BD              | Clear               | XPZCzIYB61inuqGyfJS- | opensearch_dashboards_sample_data_flights | null                     | 6                |
-//  | 2023-04-09 12:05:52 +0000 UTC | {"AvgTicketPrice":899.9472774365917,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Narita International Airport","DestAirportID":"NRT","DestCityName":"Tokyo","DestCountry":"JP","DestLocation.lat":"35.76470184","DestLocation.lon":"140.3860016","DestRegion":"SE-BD","DestWeather":"Rain","DistanceKilometers":1296.9342910553842,"DistanceMiles":805.8776066865655,"FlightDelay":true,"FlightDelayMin":330,"FlightDelayType":"Carrier Delay","FlightNum":"LC8WCRT","FlightTimeHour":6.70086508431054,"FlightTimeMin":402.0519050586324,"Origin":"Jeju International Airport","OriginAirportID":"CJU","OriginCityName":"Jeju City","OriginCountry":"KR","OriginLocation.lat":"33.51129913","OriginLocation.lon":"126.4929962","OriginRegion":"SE-BD","OriginWeather":"Rain","dayOfWeek":6,"timestamp":"2023-04-09T12:05:52"}                          | 899.9472774365917    | false           | OpenSearch Dashboards Airlines | Narita International Airport            | NRT                 | Tokyo              | JP                | 35.76470184            | 140.3860016            | SE-BD            | Rain              | 1296.9342910553842       | 805.8776066865655   | true              | 330                  | Carrier Delay         | LC8WCRT         | 6.70086508431054     | 402.0519050586324   | Jeju International Airport           | CJU                   | Jeju City            | KR                  | 33.51129913              | 126.4929962              | SE-BD              | Rain                | O_ZCzIYB61inuqGyfJS- | opensearch_dashboards_sample_data_flights | null                     | 6                |
-//  | 2023-04-09 11:27:47 +0000 UTC | {"AvgTicketPrice":852.2831896271325,"Cancelled":false,"Carrier":"OpenSearch-Air","Dest":"Shanghai Hongqiao International Airport","DestAirportID":"SHA","DestCityName":"Shanghai","DestCountry":"CN","DestLocation.lat":"31.19790077","DestLocation.lon":"121.3359985","DestRegion":"SE-BD","DestWeather":"Damaging Wind","DistanceKilometers":11741.628437197684,"DistanceMiles":7295.909660829308,"FlightDelay":true,"FlightDelayMin":255,"FlightDelayType":"Carrier Delay","FlightNum":"XHBN6H7","FlightTimeHour":19.30336979127908,"FlightTimeMin":1158.202187476745,"Origin":"OR Tambo International Airport","OriginAirportID":"JNB","OriginCityName":"Johannesburg","OriginCountry":"ZA","OriginLocation.lat":"-26.1392","OriginLocation.lon":"28.246","OriginRegion":"SE-BD","OriginWeather":"Sunny","dayOfWeek":6,"timestamp":"2023-04-09T11:27:47"}                  | 852.2831896271325    | false           | OpenSearch-Air                 | Shanghai Hongqiao International Airport | SHA                 | Shanghai           | CN                | 31.19790077            | 121.3359985            | SE-BD            | Damaging Wind     | 11741.628437197684       | 7295.909660829308   | true              | 255                  | Carrier Delay         | XHBN6H7         | 19.30336979127908    | 1158.202187476745   | OR Tambo International Airport       | JNB                   | Johannesburg         | ZA                  | -26.1392                 | 28.246                   | SE-BD              | Sunny               | evZCzIYB61inuqGyfZTP | opensearch_dashboards_sample_data_flights | null                     | 6                |
-//  | 2023-04-09 06:54:51 +0000 UTC | {"AvgTicketPrice":1085.342629338636,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Olenya Air Base","DestAirportID":"XLMO","DestCityName":"Olenegorsk","DestCountry":"RU","DestLocation.lat":"68.15180206","DestLocation.lon":"33.46390152","DestRegion":"RU-MUR","DestWeather":"Sunny","DistanceKilometers":8444.50682235057,"DistanceMiles":5247.173272060274,"FlightDelay":true,"FlightDelayMin":315,"FlightDelayType":"Carrier Delay","FlightNum":"F0Q6RAJ","FlightTimeHour":11.951989541548071,"FlightTimeMin":717.1193724928843,"Origin":"Los Angeles International Airport","OriginAirportID":"LAX","OriginCityName":"Los Angeles","OriginCountry":"US","OriginLocation.lat":"33.94250107","OriginLocation.lon":"-118.4079971","OriginRegion":"US-CA","OriginWeather":"Thunder \u0026 Lightning","dayOfWeek":6,"timestamp":"2023-04-09T06:54:51"} | 1085.342629338636    | false           | OpenSearch Dashboards Airlines | Olenya Air Base                         | XLMO                | Olenegorsk         | RU                | 68.15180206            | 33.46390152            | RU-MUR           | Sunny             | 8444.50682235057         | 5247.173272060274   | true              | 315                  | Carrier Delay         | F0Q6RAJ         | 11.951989541548071   | 717.1193724928843   | Los Angeles International Airport    | LAX                   | Los Angeles          | US                  | 33.94250107              | -118.4079971             | US-CA              | Thunder & Lightning | 3PZCzIYB61inuqGyfJO- | opensearch_dashboards_sample_data_flights | null                     | 6                |
-//  | 2023-04-09 06:04:44 +0000 UTC | {"AvgTicketPrice":479.3173585143557,"Cancelled":false,"Carrier":"OpenSearch-Air","Dest":"Xi'an Xianyang International Airport","DestAirportID":"XIY","DestCityName":"Xi'an","DestCountry":"CN","DestLocation.lat":"34.447102","DestLocation.lon":"108.751999","DestRegion":"SE-BD","DestWeather":"Sunny","DistanceKilometers":0,"DistanceMiles":0,"FlightDelay":true,"FlightDelayMin":330,"FlightDelayType":"Carrier Delay","FlightNum":"RWJDQQH","FlightTimeHour":5.5,"FlightTimeMin":330,"Origin":"Xi'an Xianyang International Airport","OriginAirportID":"XIY","OriginCityName":"Xi'an","OriginCountry":"CN","OriginLocation.lat":"34.447102","OriginLocation.lon":"108.751999","OriginRegion":"SE-BD","OriginWeather":"Rain","dayOfWeek":6,"timestamp":"2023-04-09T06:04:44"}                                                                                             | 479.3173585143557    | false           | OpenSearch-Air                 | Xi'an Xianyang International Airport    | XIY                 | Xi'an              | CN                | 34.447102              | 108.751999             | SE-BD            | Sunny             | 0                        | 0                   | true              | 330                  | Carrier Delay         | RWJDQQH         | 5.5                  | 330                 | Xi'an Xianyang International Airport | XIY                   | Xi'an                | CN                  | 34.447102                | 108.751999               | SE-BD              | Rain                | SvZCzIYB61inuqGyfJS- | opensearch_dashboards_sample_data_flights | null                     | 6                |
-//  | 2023-04-08 22:11:09 +0000 UTC | {"AvgTicketPrice":770.1845919539362,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Warsaw Chopin Airport","DestAirportID":"WAW","DestCityName":"Warsaw","DestCountry":"PL","DestLocation.lat":"52.16569901","DestLocation.lon":"20.96710014","DestRegion":"PL-MZ","DestWeather":"Clear","DistanceKilometers":1246.3042852492376,"DistanceMiles":774.4175796158171,"FlightDelay":true,"FlightDelayMin":225,"FlightDelayType":"Carrier Delay","FlightNum":"GCZVUBN","FlightTimeHour":5.6383398261352085,"FlightTimeMin":338.3003895681125,"Origin":"Turin Airport","OriginAirportID":"TO11","OriginCityName":"Torino","OriginCountry":"IT","OriginLocation.lat":"45.200802","OriginLocation.lon":"7.64963","OriginRegion":"IT-21","OriginWeather":"Clear","dayOfWeek":5,"timestamp":"2023-04-08T22:11:09"}                                                 | 770.1845919539362    | false           | OpenSearch Dashboards Airlines | Warsaw Chopin Airport                   | WAW                 | Warsaw             | PL                | 52.16569901            | 20.96710014            | PL-MZ            | Clear             | 1246.3042852492376       | 774.4175796158171   | true              | 225                  | Carrier Delay         | GCZVUBN         | 5.6383398261352085   | 338.3003895681125   | Turin Airport                        | TO11                  | Torino               | IT                  | 45.200802                | 7.64963                  | IT-21              | Clear               | nfZCzIYB61inuqGyfJK9 | opensearch_dashboards_sample_data_flights | null                     | 5                |
-//  | 2023-04-08 18:37:06 +0000 UTC | {"AvgTicketPrice":690.9271100294993,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Zurich Airport","DestAirportID":"ZRH","DestCityName":"Zurich","DestCountry":"CH","DestLocation.lat":"47.464699","DestLocation.lon":"8.54917","DestRegion":"CH-ZH","DestWeather":"Clear","DistanceKilometers":291.90172192067166,"DistanceMiles":181.37932096597845,"FlightDelay":true,"FlightDelayMin":105,"FlightDelayType":"Carrier Delay","FlightNum":"V2HVER2","FlightTimeHour":2.074335246578524,"FlightTimeMin":124.46011479471144,"Origin":"Verona Villafranca Airport","OriginAirportID":"VR10","OriginCityName":"Verona","OriginCountry":"IT","OriginLocation.lat":"45.395699","OriginLocation.lon":"10.8885","OriginRegion":"IT-34","OriginWeather":"Sunny","dayOfWeek":5,"timestamp":"2023-04-08T18:37:06"}                                                | 690.9271100294993    | false           | OpenSearch Dashboards Airlines | Zurich Airport                          | ZRH                 | Zurich             | CH                | 47.464699              | 8.54917                | CH-ZH            | Clear             | 291.90172192067166       | 181.37932096597845  | true              | 105                  | Carrier Delay         | V2HVER2         | 2.074335246578524    | 124.46011479471144  | Verona Villafranca Airport           | VR10                  | Verona               | IT                  | 45.395699                | 10.8885                  | IT-34              | Sunny               | e_ZCzIYB61inuqGyfJK9 | opensearch_dashboards_sample_data_flights | null                     | 5                |
-//  | ...                           | ...                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ...                  | ...             | ...                            | ...                                     | ...                 | ...                | ...               | ...                    | ...                    | ...              | ...               | ...                      | ...                 | ...               | ...                  | ...                   | ...             | ...                  | ...                 | ...                                  | ...                   | ...                  | ...                 | ...                      | ...                      | ...                | ...                 | ...                  | ...                                       | ...                      | ...              |
-//  +-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------+-----------------+--------------------------------+-----------------------------------------+---------------------+--------------------+-------------------+------------------------+------------------------+------------------+-------------------+--------------------------+---------------------+-------------------+----------------------+-----------------------+-----------------+----------------------+---------------------+--------------------------------------+-----------------------+----------------------+---------------------+--------------------------+--------------------------+--------------------+---------------------+----------------------+-------------------------------------------+--------------------------+------------------+
+//  Dimensions: 34 Fields by 93 Rows
+//  +-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------+-----------------+--------------------------------+-----------------------------------------+---------------------+--------------------+-------------------+------------------------+------------------------+------------------+-------------------+--------------------------+---------------------+-------------------+----------------------+-----------------------+-----------------+----------------------+---------------------+--------------------------------------+-----------------------+----------------------+---------------------+--------------------------+--------------------------+--------------------+---------------------+----------------------+-------------------------------------------+--------------------------+------------------+--------------------------+
+//  | Name: timestamp               | Name: _source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Name: AvgTicketPrice | Name: Cancelled | Name: Carrier                  | Name: Dest                              | Name: DestAirportID | Name: DestCityName | Name: DestCountry | Name: DestLocation.lat | Name: DestLocation.lon | Name: DestRegion | Name: DestWeather | Name: DistanceKilometers | Name: DistanceMiles | Name: FlightDelay | Name: FlightDelayMin | Name: FlightDelayType | Name: FlightNum | Name: FlightTimeHour | Name: FlightTimeMin | Name: Origin                         | Name: OriginAirportID | Name: OriginCityName | Name: OriginCountry | Name: OriginLocation.lat | Name: OriginLocation.lon | Name: OriginRegion | Name: OriginWeather | Name: _id            | Name: _index                              | Name: _type              | Name: dayOfWeek  | Name: sort               |
+//  | Labels:                       | Labels:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Labels:              | Labels:         | Labels:                        | Labels:                                 | Labels:             | Labels:            | Labels:           | Labels:                | Labels:                | Labels:          | Labels:           | Labels:                  | Labels:             | Labels:           | Labels:              | Labels:               | Labels:         | Labels:              | Labels:             | Labels:                              | Labels:               | Labels:              | Labels:             | Labels:                  | Labels:                  | Labels:            | Labels:             | Labels:              | Labels:                                   | Labels:                  | Labels:          | Labels:                  |
+//  | Type: []*time.Time            | Type: []*string                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Type: []*float64     | Type: []*bool   | Type: []*string                | Type: []*string                         | Type: []*string     | Type: []*string    | Type: []*string   | Type: []*string        | Type: []*string        | Type: []*string  | Type: []*string   | Type: []*float64         | Type: []*float64    | Type: []*bool     | Type: []*float64     | Type: []*string       | Type: []*string | Type: []*float64     | Type: []*float64    | Type: []*string                      | Type: []*string       | Type: []*string      | Type: []*string     | Type: []*string          | Type: []*string          | Type: []*string    | Type: []*string     | Type: []*string      | Type: []*string                           | Type: []*json.RawMessage | Type: []*float64 | Type: []*json.RawMessage |
+//  +-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------+-----------------+--------------------------------+-----------------------------------------+---------------------+--------------------+-------------------+------------------------+------------------------+------------------+-------------------+--------------------------+---------------------+-------------------+----------------------+-----------------------+-----------------+----------------------+---------------------+--------------------------------------+-----------------------+----------------------+---------------------+--------------------------+--------------------------+--------------------+---------------------+----------------------+-------------------------------------------+--------------------------+------------------+--------------------------+
+//  | 2023-04-09 18:13:09 +0000 UTC | {"AvgTicketPrice":1073.8100029687585,"Cancelled":true,"Carrier":"OpenSearch-Air","Dest":"Verona Villafranca Airport","DestAirportID":"VR10","DestCityName":"Verona","DestCountry":"IT","DestLocation.lat":"45.395699","DestLocation.lon":"10.8885","DestRegion":"IT-34","DestWeather":"Damaging Wind","DistanceKilometers":9093.616522312619,"DistanceMiles":5650.511340218511,"FlightDelay":true,"FlightDelayMin":195,"FlightDelayType":"Carrier Delay","FlightNum":"HHWEFAG","FlightTimeHour":17.028206851988816,"FlightTimeMin":1021.692411119329,"Origin":"New Chitose Airport","OriginAirportID":"CTS","OriginCityName":"Chitose / Tomakomai","OriginCountry":"JP","OriginLocation.lat":"42.77519989","OriginLocation.lon":"141.6920013","OriginRegion":"SE-BD","OriginWeather":"Clear","dayOfWeek":6,"timestamp":"2023-04-09T18:13:09"}                                  | 1073.8100029687585   | true            | OpenSearch-Air                 | Verona Villafranca Airport              | VR10                | Verona             | IT                | 45.395699              | 10.8885                | IT-34            | Damaging Wind     | 9093.616522312619        | 5650.511340218511   | true              | 195                  | Carrier Delay         | HHWEFAG         | 17.028206851988816   | 1021.692411119329   | New Chitose Airport                  | CTS                   | Chitose / Tomakomai  | JP                  | 42.77519989              | 141.6920013              | SE-BD              | Clear               | avZCzIYB61inuqGyfZTP | opensearch_dashboards_sample_data_flights | null                     | 6                | [1681063989000,13012]    |
+//  | 2023-04-09 16:57:01 +0000 UTC | {"AvgTicketPrice":355.6157523064795,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Xi'an Xianyang International Airport","DestAirportID":"XIY","DestCityName":"Xi'an","DestCountry":"CN","DestLocation.lat":"34.447102","DestLocation.lon":"108.751999","DestRegion":"SE-BD","DestWeather":"Sunny","DistanceKilometers":0,"DistanceMiles":0,"FlightDelay":true,"FlightDelayMin":165,"FlightDelayType":"Carrier Delay","FlightNum":"C32CL1J","FlightTimeHour":2.75,"FlightTimeMin":165,"Origin":"Xi'an Xianyang International Airport","OriginAirportID":"XIY","OriginCityName":"Xi'an","OriginCountry":"CN","OriginLocation.lat":"34.447102","OriginLocation.lon":"108.751999","OriginRegion":"SE-BD","OriginWeather":"Hail","dayOfWeek":6,"timestamp":"2023-04-09T16:57:01"}                                                                            | 355.6157523064795    | false           | OpenSearch Dashboards Airlines | Xi'an Xianyang International Airport    | XIY                 | Xi'an              | CN                | 34.447102              | 108.751999             | SE-BD            | Sunny             | 0                        | 0                   | true              | 165                  | Carrier Delay         | C32CL1J         | 2.75                 | 165                 | Xi'an Xianyang International Airport | XIY                   | Xi'an                | CN                  | 34.447102                | 108.751999               | SE-BD              | Hail                | 8vZCzIYB61inuqGyfJO- | opensearch_dashboards_sample_data_flights | null                     | 6                | [1681059421000,12892]    |
+//  | 2023-04-09 12:27:52 +0000 UTC | {"AvgTicketPrice":594.0540183976791,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Xi'an Xianyang International Airport","DestAirportID":"XIY","DestCityName":"Xi'an","DestCountry":"CN","DestLocation.lat":"34.447102","DestLocation.lon":"108.751999","DestRegion":"SE-BD","DestWeather":"Rain","DistanceKilometers":3566.185736018838,"DistanceMiles":2215.9250825297995,"FlightDelay":true,"FlightDelayMin":315,"FlightDelayType":"Carrier Delay","FlightNum":"2NUO9LB","FlightTimeHour":9.822032994895945,"FlightTimeMin":589.3219796937567,"Origin":"Rajiv Gandhi International Airport","OriginAirportID":"HYD","OriginCityName":"Hyderabad","OriginCountry":"IN","OriginLocation.lat":"17.23131752","OriginLocation.lon":"78.42985535","OriginRegion":"SE-BD","OriginWeather":"Clear","dayOfWeek":6,"timestamp":"2023-04-09T12:27:52"}           | 594.0540183976791    | false           | OpenSearch Dashboards Airlines | Xi'an Xianyang International Airport    | XIY                 | Xi'an              | CN                | 34.447102              | 108.751999             | SE-BD            | Rain              | 3566.185736018838        | 2215.9250825297995  | true              | 315                  | Carrier Delay         | 2NUO9LB         | 9.822032994895945    | 589.3219796937567   | Rajiv Gandhi International Airport   | HYD                   | Hyderabad            | IN                  | 17.23131752              | 78.42985535              | SE-BD              | Clear               | XPZCzIYB61inuqGyfJS- | opensearch_dashboards_sample_data_flights | null                     | 6                | [1681043272000,12998]    |
+//  | 2023-04-09 12:05:52 +0000 UTC | {"AvgTicketPrice":899.9472774365917,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Narita International Airport","DestAirportID":"NRT","DestCityName":"Tokyo","DestCountry":"JP","DestLocation.lat":"35.76470184","DestLocation.lon":"140.3860016","DestRegion":"SE-BD","DestWeather":"Rain","DistanceKilometers":1296.9342910553842,"DistanceMiles":805.8776066865655,"FlightDelay":true,"FlightDelayMin":330,"FlightDelayType":"Carrier Delay","FlightNum":"LC8WCRT","FlightTimeHour":6.70086508431054,"FlightTimeMin":402.0519050586324,"Origin":"Jeju International Airport","OriginAirportID":"CJU","OriginCityName":"Jeju City","OriginCountry":"KR","OriginLocation.lat":"33.51129913","OriginLocation.lon":"126.4929962","OriginRegion":"SE-BD","OriginWeather":"Rain","dayOfWeek":6,"timestamp":"2023-04-09T12:05:52"}                          | 899.9472774365917    | false           | OpenSearch Dashboards Airlines | Narita International Airport            | NRT                 | Tokyo              | JP                | 35.76470184            | 140.3860016            | SE-BD            | Rain              | 1296.9342910553842       | 805.8776066865655   | true              | 330                  | Carrier Delay         | LC8WCRT         | 6.70086508431054     | 402.0519050586324   | Jeju International Airport           | CJU                   | Jeju City            | KR                  | 33.51129913              | 126.4929962              | SE-BD              | Rain                | O_ZCzIYB61inuqGyfJS- | opensearch_dashboards_sample_data_flights | null                     | 6                | [1681041952000,12965]    |
+//  | 2023-04-09 11:27:47 +0000 UTC | {"AvgTicketPrice":852.2831896271325,"Cancelled":false,"Carrier":"OpenSearch-Air","Dest":"Shanghai Hongqiao International Airport","DestAirportID":"SHA","DestCityName":"Shanghai","DestCountry":"CN","DestLocation.lat":"31.19790077","DestLocation.lon":"121.3359985","DestRegion":"SE-BD","DestWeather":"Damaging Wind","DistanceKilometers":11741.628437197684,"DistanceMiles":7295.909660829308,"FlightDelay":true,"FlightDelayMin":255,"FlightDelayType":"Carrier Delay","FlightNum":"XHBN6H7","FlightTimeHour":19.30336979127908,"FlightTimeMin":1158.202187476745,"Origin":"OR Tambo International Airport","OriginAirportID":"JNB","OriginCityName":"Johannesburg","OriginCountry":"ZA","OriginLocation.lat":"-26.1392","OriginLocation.lon":"28.246","OriginRegion":"SE-BD","OriginWeather":"Sunny","dayOfWeek":6,"timestamp":"2023-04-09T11:27:47"}                  | 852.2831896271325    | false           | OpenSearch-Air                 | Shanghai Hongqiao International Airport | SHA                 | Shanghai           | CN                | 31.19790077            | 121.3359985            | SE-BD            | Damaging Wind     | 11741.628437197684       | 7295.909660829308   | true              | 255                  | Carrier Delay         | XHBN6H7         | 19.30336979127908    | 1158.202187476745   | OR Tambo International Airport       | JNB                   | Johannesburg         | ZA                  | -26.1392                 | 28.246                   | SE-BD              | Sunny               | evZCzIYB61inuqGyfZTP | opensearch_dashboards_sample_data_flights | null                     | 6                | [1681039667000,13028]    |
+//  | 2023-04-09 06:54:51 +0000 UTC | {"AvgTicketPrice":1085.342629338636,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Olenya Air Base","DestAirportID":"XLMO","DestCityName":"Olenegorsk","DestCountry":"RU","DestLocation.lat":"68.15180206","DestLocation.lon":"33.46390152","DestRegion":"RU-MUR","DestWeather":"Sunny","DistanceKilometers":8444.50682235057,"DistanceMiles":5247.173272060274,"FlightDelay":true,"FlightDelayMin":315,"FlightDelayType":"Carrier Delay","FlightNum":"F0Q6RAJ","FlightTimeHour":11.951989541548071,"FlightTimeMin":717.1193724928843,"Origin":"Los Angeles International Airport","OriginAirportID":"LAX","OriginCityName":"Los Angeles","OriginCountry":"US","OriginLocation.lat":"33.94250107","OriginLocation.lon":"-118.4079971","OriginRegion":"US-CA","OriginWeather":"Thunder \u0026 Lightning","dayOfWeek":6,"timestamp":"2023-04-09T06:54:51"} | 1085.342629338636    | false           | OpenSearch Dashboards Airlines | Olenya Air Base                         | XLMO                | Olenegorsk         | RU                | 68.15180206            | 33.46390152            | RU-MUR           | Sunny             | 8444.50682235057         | 5247.173272060274   | true              | 315                  | Carrier Delay         | F0Q6RAJ         | 11.951989541548071   | 717.1193724928843   | Los Angeles International Airport    | LAX                   | Los Angeles          | US                  | 33.94250107              | -118.4079971             | US-CA              | Thunder & Lightning | 3PZCzIYB61inuqGyfJO- | opensearch_dashboards_sample_data_flights | null                     | 6                | [1681023291000,12870]    |
+//  | 2023-04-09 06:04:44 +0000 UTC | {"AvgTicketPrice":479.3173585143557,"Cancelled":false,"Carrier":"OpenSearch-Air","Dest":"Xi'an Xianyang International Airport","DestAirportID":"XIY","DestCityName":"Xi'an","DestCountry":"CN","DestLocation.lat":"34.447102","DestLocation.lon":"108.751999","DestRegion":"SE-BD","DestWeather":"Sunny","DistanceKilometers":0,"DistanceMiles":0,"FlightDelay":true,"FlightDelayMin":330,"FlightDelayType":"Carrier Delay","FlightNum":"RWJDQQH","FlightTimeHour":5.5,"FlightTimeMin":330,"Origin":"Xi'an Xianyang International Airport","OriginAirportID":"XIY","OriginCityName":"Xi'an","OriginCountry":"CN","OriginLocation.lat":"34.447102","OriginLocation.lon":"108.751999","OriginRegion":"SE-BD","OriginWeather":"Rain","dayOfWeek":6,"timestamp":"2023-04-09T06:04:44"}                                                                                             | 479.3173585143557    | false           | OpenSearch-Air                 | Xi'an Xianyang International Airport    | XIY                 | Xi'an              | CN                | 34.447102              | 108.751999             | SE-BD            | Sunny             | 0                        | 0                   | true              | 330                  | Carrier Delay         | RWJDQQH         | 5.5                  | 330                 | Xi'an Xianyang International Airport | XIY                   | Xi'an                | CN                  | 34.447102                | 108.751999               | SE-BD              | Rain                | SvZCzIYB61inuqGyfJS- | opensearch_dashboards_sample_data_flights | null                     | 6                | [1681020284000,12980]    |
+//  | 2023-04-08 22:11:09 +0000 UTC | {"AvgTicketPrice":770.1845919539362,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Warsaw Chopin Airport","DestAirportID":"WAW","DestCityName":"Warsaw","DestCountry":"PL","DestLocation.lat":"52.16569901","DestLocation.lon":"20.96710014","DestRegion":"PL-MZ","DestWeather":"Clear","DistanceKilometers":1246.3042852492376,"DistanceMiles":774.4175796158171,"FlightDelay":true,"FlightDelayMin":225,"FlightDelayType":"Carrier Delay","FlightNum":"GCZVUBN","FlightTimeHour":5.6383398261352085,"FlightTimeMin":338.3003895681125,"Origin":"Turin Airport","OriginAirportID":"TO11","OriginCityName":"Torino","OriginCountry":"IT","OriginLocation.lat":"45.200802","OriginLocation.lon":"7.64963","OriginRegion":"IT-21","OriginWeather":"Clear","dayOfWeek":5,"timestamp":"2023-04-08T22:11:09"}                                                 | 770.1845919539362    | false           | OpenSearch Dashboards Airlines | Warsaw Chopin Airport                   | WAW                 | Warsaw             | PL                | 52.16569901            | 20.96710014            | PL-MZ            | Clear             | 1246.3042852492376       | 774.4175796158171   | true              | 225                  | Carrier Delay         | GCZVUBN         | 5.6383398261352085   | 338.3003895681125   | Turin Airport                        | TO11                  | Torino               | IT                  | 45.200802                | 7.64963                  | IT-21              | Clear               | nfZCzIYB61inuqGyfJK9 | opensearch_dashboards_sample_data_flights | null                     | 5                | [1680991869000,12551]    |
+//  | 2023-04-08 18:37:06 +0000 UTC | {"AvgTicketPrice":690.9271100294993,"Cancelled":false,"Carrier":"OpenSearch Dashboards Airlines","Dest":"Zurich Airport","DestAirportID":"ZRH","DestCityName":"Zurich","DestCountry":"CH","DestLocation.lat":"47.464699","DestLocation.lon":"8.54917","DestRegion":"CH-ZH","DestWeather":"Clear","DistanceKilometers":291.90172192067166,"DistanceMiles":181.37932096597845,"FlightDelay":true,"FlightDelayMin":105,"FlightDelayType":"Carrier Delay","FlightNum":"V2HVER2","FlightTimeHour":2.074335246578524,"FlightTimeMin":124.46011479471144,"Origin":"Verona Villafranca Airport","OriginAirportID":"VR10","OriginCityName":"Verona","OriginCountry":"IT","OriginLocation.lat":"45.395699","OriginLocation.lon":"10.8885","OriginRegion":"IT-34","OriginWeather":"Sunny","dayOfWeek":5,"timestamp":"2023-04-08T18:37:06"}                                                | 690.9271100294993    | false           | OpenSearch Dashboards Airlines | Zurich Airport                          | ZRH                 | Zurich             | CH                | 47.464699              | 8.54917                | CH-ZH            | Clear             | 291.90172192067166       | 181.37932096597845  | true              | 105                  | Carrier Delay         | V2HVER2         | 2.074335246578524    | 124.46011479471144  | Verona Villafranca Airport           | VR10                  | Verona               | IT                  | 45.395699                | 10.8885                  | IT-34              | Sunny               | e_ZCzIYB61inuqGyfJK9 | opensearch_dashboards_sample_data_flights | null                     | 5                | [1680979026000,12517]    |
+//  | ...                           | ...                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ...                  | ...             | ...                            | ...                                     | ...                 | ...                | ...               | ...                    | ...                    | ...              | ...               | ...                      | ...                 | ...               | ...                  | ...                   | ...             | ...                  | ...                 | ...                                  | ...                   | ...                  | ...                 | ...                      | ...                      | ...                | ...                 | ...                  | ...                                       | ...                      | ...              | ...                      |
+//  +-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------+-----------------+--------------------------------+-----------------------------------------+---------------------+--------------------+-------------------+------------------------+------------------------+------------------+-------------------+--------------------------+---------------------+-------------------+----------------------+-----------------------+-----------------+----------------------+---------------------+--------------------------------------+-----------------------+----------------------+---------------------+--------------------------+--------------------------+--------------------+---------------------+----------------------+-------------------------------------------+--------------------------+------------------+--------------------------+
 //  
 //  
 //  🌟 This was machine generated.  Do not edit. 🌟
@@ -414,6 +414,17 @@
             "type": "number",
             "typeInfo": {
               "frame": "float64",
+              "nullable": true
+            },
+            "config": {
+              "filterable": true
+            }
+          },
+          {
+            "name": "sort",
+            "type": "other",
+            "typeInfo": {
+              "frame": "json.RawMessage",
               "nullable": true
             },
             "config": {
@@ -3558,6 +3569,380 @@
             5,
             5,
             5
+          ],
+          [
+            [
+              1681063989000,
+              13012
+            ],
+            [
+              1681059421000,
+              12892
+            ],
+            [
+              1681043272000,
+              12998
+            ],
+            [
+              1681041952000,
+              12965
+            ],
+            [
+              1681039667000,
+              13028
+            ],
+            [
+              1681023291000,
+              12870
+            ],
+            [
+              1681020284000,
+              12980
+            ],
+            [
+              1680991869000,
+              12551
+            ],
+            [
+              1680979026000,
+              12517
+            ],
+            [
+              1680975581000,
+              12692
+            ],
+            [
+              1680970497000,
+              12758
+            ],
+            [
+              1680969970000,
+              12661
+            ],
+            [
+              1680969674000,
+              12626
+            ],
+            [
+              1680960470000,
+              12842
+            ],
+            [
+              1680952347000,
+              12557
+            ],
+            [
+              1680940781000,
+              12815
+            ],
+            [
+              1680934208000,
+              12643
+            ],
+            [
+              1680928617000,
+              12754
+            ],
+            [
+              1680919477000,
+              12750
+            ],
+            [
+              1680908315000,
+              1812
+            ],
+            [
+              1680882128000,
+              1698
+            ],
+            [
+              1680880990000,
+              12502
+            ],
+            [
+              1680856568000,
+              1871
+            ],
+            [
+              1680847502000,
+              1597
+            ],
+            [
+              1680835148000,
+              1838
+            ],
+            [
+              1680832473000,
+              12508
+            ],
+            [
+              1680792485000,
+              1313
+            ],
+            [
+              1680783461000,
+              1360
+            ],
+            [
+              1680781713000,
+              1409
+            ],
+            [
+              1680780434000,
+              1297
+            ],
+            [
+              1680766598000,
+              1554
+            ],
+            [
+              1680761344000,
+              1339
+            ],
+            [
+              1680756602000,
+              1341
+            ],
+            [
+              1680748904000,
+              1312
+            ],
+            [
+              1680713210000,
+              1078
+            ],
+            [
+              1680704069000,
+              1068
+            ],
+            [
+              1680698823000,
+              1109
+            ],
+            [
+              1680692472000,
+              1186
+            ],
+            [
+              1680689577000,
+              1125
+            ],
+            [
+              1680688162000,
+              1148
+            ],
+            [
+              1680684962000,
+              1189
+            ],
+            [
+              1680654601000,
+              1128
+            ],
+            [
+              1680650387000,
+              617
+            ],
+            [
+              1680650385000,
+              910
+            ],
+            [
+              1680650370000,
+              645
+            ],
+            [
+              1680641574000,
+              622
+            ],
+            [
+              1680639180000,
+              926
+            ],
+            [
+              1680629764000,
+              621
+            ],
+            [
+              1680614325000,
+              852
+            ],
+            [
+              1680603054000,
+              760
+            ],
+            [
+              1680598009000,
+              753
+            ],
+            [
+              1680596822000,
+              807
+            ],
+            [
+              1680585933000,
+              691
+            ],
+            [
+              1680577680000,
+              904
+            ],
+            [
+              1680576815000,
+              945
+            ],
+            [
+              1680573054000,
+              728
+            ],
+            [
+              1680562426000,
+              568
+            ],
+            [
+              1680549511000,
+              495
+            ],
+            [
+              1680548748000,
+              601
+            ],
+            [
+              1680540514000,
+              319
+            ],
+            [
+              1680528096000,
+              295
+            ],
+            [
+              1680517071000,
+              365
+            ],
+            [
+              1680514496000,
+              548
+            ],
+            [
+              1680513395000,
+              470
+            ],
+            [
+              1680513357000,
+              457
+            ],
+            [
+              1680508086000,
+              536
+            ],
+            [
+              1680492506000,
+              492
+            ],
+            [
+              1680491675000,
+              333
+            ],
+            [
+              1680485330000,
+              379
+            ],
+            [
+              1680484393000,
+              405
+            ],
+            [
+              1680450249000,
+              209
+            ],
+            [
+              1680447259000,
+              100
+            ],
+            [
+              1680433274000,
+              225
+            ],
+            [
+              1680406032000,
+              139
+            ],
+            [
+              1680405414000,
+              83
+            ],
+            [
+              1680393267000,
+              12463
+            ],
+            [
+              1680390799000,
+              59
+            ],
+            [
+              1680383873000,
+              2
+            ],
+            [
+              1680383672000,
+              12319
+            ],
+            [
+              1680373272000,
+              12306
+            ],
+            [
+              1680361086000,
+              12328
+            ],
+            [
+              1680356071000,
+              12309
+            ],
+            [
+              1680345958000,
+              12438
+            ],
+            [
+              1680342181000,
+              12271
+            ],
+            [
+              1680340359000,
+              19
+            ],
+            [
+              1680337954000,
+              12474
+            ],
+            [
+              1680336229000,
+              12452
+            ],
+            [
+              1680325879000,
+              12425
+            ],
+            [
+              1680324997000,
+              12352
+            ],
+            [
+              1680323334000,
+              12398
+            ],
+            [
+              1680319285000,
+              12402
+            ],
+            [
+              1680318691000,
+              12323
+            ],
+            [
+              1680312194000,
+              12381
+            ]
           ]
         ]
       }

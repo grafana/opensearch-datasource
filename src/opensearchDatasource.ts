@@ -1,6 +1,6 @@
 import _ from 'lodash';
-import { Observable } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { Observable, lastValueFrom } from 'rxjs';
+import { catchError, map, tap } from 'rxjs/operators';
 import {
   DataSourceInstanceSettings,
   DataQueryRequest,
@@ -16,12 +16,20 @@ import {
   QueryFilterOptions,
   AdHocVariableFilter,
   AnnotationEvent,
+  CoreApp,
+  DataQueryError,
+  DataSourceWithLogsContextSupport,
   DataSourceWithSupplementaryQueriesSupport,
   LogLevel,
+  LogRowContextOptions,
+  LogRowContextQueryDirection,
+  LogRowModel,
   SupplementaryQueryOptions,
   SupplementaryQueryType,
+  dateTime,
+  rangeUtil,
 } from '@grafana/data';
-import { IndexPattern } from './index_pattern';
+import { IndexPattern, intervalMap } from './index_pattern';
 import { QueryBuilder } from './QueryBuilder';
 import {
   BackendSrvRequest,
@@ -35,6 +43,7 @@ import {
 import {
   DataLinkConfig,
   Flavor,
+  LuceneQueryType,
   OpenSearchAnnotationQuery,
   OpenSearchIndex,
   OpenSearchOptions,
@@ -73,7 +82,9 @@ export const REF_ID_STARTER_LOG_VOLUME = 'log-volume-';
 
 export class OpenSearchDatasource
   extends DataSourceWithBackend<OpenSearchQuery, OpenSearchOptions>
-  implements DataSourceWithSupplementaryQueriesSupport<OpenSearchQuery>
+  implements
+    DataSourceWithSupplementaryQueriesSupport<OpenSearchQuery>,
+    DataSourceWithLogsContextSupport<OpenSearchQuery>
 {
   basicAuth?: string;
   withCredentials?: boolean;
@@ -268,6 +279,87 @@ export class OpenSearchDatasource
       format: 'time_series',
     };
   }
+
+  /**
+   * Part of `DataSourceWithLogsContextSupport`, used to retrieve log context for a log row.
+   * @returns A promise that resolves to a DataQueryResponse.
+   */
+  getLogRowContext = async (
+    row: LogRowModel,
+    options?: LogRowContextOptions,
+    query?: OpenSearchQuery
+  ): Promise<DataQueryResponse> => {
+    const contextRequest = this.makeLogContextDataRequest(row, options, query);
+    return lastValueFrom(
+      this.query(contextRequest).pipe(
+        catchError((err) => {
+          const error: DataQueryError = {
+            message: 'Error during context query. Please check JS console logs.',
+            status: err.status,
+            statusText: err.statusText,
+          };
+          throw error;
+        })
+      )
+    );
+  };
+
+  // Creates the data request used by `getLogRowContext`.
+  private makeLogContextDataRequest = (
+    row: LogRowModel,
+    options?: LogRowContextOptions,
+    origQuery?: OpenSearchQuery
+  ): DataQueryRequest<OpenSearchQuery> => {
+    const direction = options?.direction || LogRowContextQueryDirection.Backward;
+    const sortField = row.dataFrame.fields.find((f) => f.name === 'sort');
+
+    const query: OpenSearchQuery = {
+      refId: `log-context-${row.dataFrame.refId}-${direction}`,
+      queryType: QueryType.Lucene,
+      luceneQueryType: LuceneQueryType.Logs,
+      metrics: [
+        {
+          type: 'logs',
+          id: '1',
+          settings: {
+            size: options?.limit ? options.limit.toString() : '10',
+            // Sorting of results in the context query
+            sortDirection: direction === LogRowContextQueryDirection.Backward ? 'desc' : 'asc',
+            // Used to get the next log lines before/after the current log line
+            searchAfter: sortField?.values[row.rowIndex] ?? [row.timeEpochMs],
+          },
+        },
+      ],
+      query: '',
+    };
+
+    // The query may target an index overriding the datasource's default one
+    if (origQuery?.index) {
+      query.index = origQuery.index;
+    }
+
+    const timeRange = createContextTimeRange(row.timeEpochMs, direction, this.indexPattern.interval);
+    const range = {
+      from: timeRange.from,
+      to: timeRange.to,
+      raw: timeRange,
+    };
+
+    const interval = rangeUtil.calculateInterval(range, 1);
+
+    return {
+      requestId: `log-context-request-${row.dataFrame.refId}-${direction}`,
+      targets: [query],
+      interval: interval.interval,
+      intervalMs: interval.intervalMs,
+      range,
+      scopedVars: {},
+      timezone: 'UTC',
+      app: CoreApp.Explore,
+      startTime: Date.now(),
+      hideFromInspector: true,
+    };
+  };
 
   /**
    * Sends a GET request to the specified url on the newest matching and available index.
@@ -1018,4 +1110,27 @@ export function enhanceDataFrame(dataFrame: DataFrame, dataLinks: DataLinkConfig
     field.config = field.config || {};
     field.config.links = [...(field.config.links || []), link];
   }
+}
+
+/**
+ * Builds the time range for a log context query: from the row's timestamp to 7 intervals later (forward) or to
+ * 7 intervals earlier (backward). When no interval pattern is provided, it spans 7 hours.
+ */
+export function createContextTimeRange(rowTimeEpochMs: number, direction: string, intervalPattern?: string) {
+  const offset = 7;
+  const intervalInfo = intervalPattern ? intervalMap[intervalPattern] : undefined;
+  if (direction === LogRowContextQueryDirection.Forward) {
+    return {
+      from: dateTime(rowTimeEpochMs).utc(),
+      to: intervalInfo
+        ? dateTime(rowTimeEpochMs).add(offset, intervalInfo.amount).utc().startOf(intervalInfo.startOf)
+        : dateTime(rowTimeEpochMs).add(offset, 'hours').utc(),
+    };
+  }
+  return {
+    from: intervalInfo
+      ? dateTime(rowTimeEpochMs).subtract(offset, intervalInfo.amount).utc().startOf(intervalInfo.startOf)
+      : dateTime(rowTimeEpochMs).subtract(offset, 'hours').utc(),
+    to: dateTime(rowTimeEpochMs).utc(),
+  };
 }

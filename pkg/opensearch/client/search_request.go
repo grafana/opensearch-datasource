@@ -158,6 +158,16 @@ func (b *SearchRequestBuilder) AddHighlight() *SearchRequestBuilder {
 	return b
 }
 
+// AddSearchAfter appends a value to the search_after cursor of the request.
+func (b *SearchRequestBuilder) AddSearchAfter(value any) *SearchRequestBuilder {
+	if b.customProps["search_after"] == nil {
+		b.customProps["search_after"] = []any{value}
+	} else {
+		b.customProps["search_after"] = append(b.customProps["search_after"].([]any), value)
+	}
+	return b
+}
+
 // Query creates and return a query builder
 func (b *SearchRequestBuilder) Query() *QueryBuilder {
 	if b.queryBuilder == nil {
