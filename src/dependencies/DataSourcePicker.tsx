@@ -2,11 +2,14 @@
 import React, { PureComponent } from 'react';
 
 // Components
-import { HorizontalGroup, Select } from '@grafana/ui';
-import { SelectableValue, DataSourceInstanceSettings } from '@grafana/data';
+import { HorizontalGroup, PluginSignatureBadge, Select } from '@grafana/ui';
+import { SelectableValue, DataSourceInstanceSettings, PluginSignatureStatus } from '@grafana/data';
 import { selectors } from '@grafana/e2e-selectors';
-import { isUnsignedPluginSignature, PluginSignatureBadge } from './PluginSignatureBadge';
 import { getDataSourceSrv } from '@grafana/runtime';
+
+function isUnsignedPluginSignature(signature?: PluginSignatureStatus) {
+  return signature && signature !== PluginSignatureStatus.valid && signature !== PluginSignatureStatus.internal;
+}
 
 type OldDataSourceInstanceSettings = Omit<DataSourceInstanceSettings, 'access'>;
 
