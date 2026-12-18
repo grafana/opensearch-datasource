@@ -722,6 +722,32 @@
       }
     },
     {
+      "id": "jsonData_defaultQueryMode",
+      "key": "defaultQueryMode",
+      "label": "Default query mode",
+      "description": "Query mode new queries start in.",
+      "valueType": "string",
+      "target": "jsonData",
+      "defaultValue": "metrics",
+      "tags": ["frontend-only"],
+      "validations": [
+        {
+          "type": "allowedValues",
+          "values": ["metrics", "logs", "raw_data", "raw_document", "traces"]
+        }
+      ],
+      "ui": {
+        "component": "select",
+        "options": [
+          { "label": "Metric", "value": "metrics" },
+          { "label": "Logs", "value": "logs" },
+          { "label": "Raw Data", "value": "raw_data" },
+          { "label": "Raw Document", "value": "raw_document" },
+          { "label": "Traces", "value": "traces" }
+        ]
+      }
+    },
+    {
       "id": "jsonData_logMessageField",
       "key": "logMessageField",
       "label": "Message field name",
@@ -1060,7 +1086,8 @@
         "jsonData_versionLabel",
         "jsonData_maxConcurrentShardRequests",
         "jsonData_timeInterval",
-        "jsonData_pplEnabled"
+        "jsonData_pplEnabled",
+        "jsonData_defaultQueryMode"
       ]
     },
     {
