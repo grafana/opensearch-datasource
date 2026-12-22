@@ -82,7 +82,7 @@ func (rp *pplResponseParser) parsePPLResponse(queryRes *backend.DataResponse, co
 			value := row[fieldIdx]
 			fieldType := field.Type
 
-			if fieldType == "timestamp" || fieldType == "datetime" || fieldType == "date" {
+			if value != nil && (fieldType == "timestamp" || fieldType == "datetime" || fieldType == "date") {
 				timestampFormat := pplTSFormat
 				if fieldType == "date" {
 					timestampFormat = pplDateFormat
@@ -92,7 +92,11 @@ func (rp *pplResponseParser) parsePPLResponse(queryRes *backend.DataResponse, co
 					errResp := backend.ErrorResponseWithErrorSource(backend.PluginError(err))
 					return &errResp, nil
 				}
-				value = *utils.NullFloatToNullableTime(ts)
+				if t := utils.NullFloatToNullableTime(ts); t != nil {
+					value = *t
+				} else {
+					value = nil
+				}
 			}
 
 			doc[field.Name] = value
@@ -182,6 +186,9 @@ func (rp *pplResponseParser) addDatarow(frame *data.Frame, i int, datarow client
 }
 
 func (rp *pplResponseParser) parseValue(value interface{}) (null.Float, error) {
+	if value == nil {
+		return null.FloatFromPtr(nil), nil
+	}
 	number, ok := value.(float64)
 	if !ok {
 		return null.FloatFromPtr(nil), errors.New("found non-numerical value in value field")
@@ -190,6 +197,9 @@ func (rp *pplResponseParser) parseValue(value interface{}) (null.Float, error) {
 }
 
 func (rp *pplResponseParser) parseTimestamp(value interface{}, format string) (null.Float, error) {
+	if value == nil {
+		return null.FloatFromPtr(nil), nil
+	}
 	timestampString, ok := value.(string)
 	if !ok {
 		return null.FloatFromPtr(nil), errors.New("unable to parse time field")
