@@ -68,6 +68,42 @@ describe('OpenSearchDetails', () => {
     });
   });
 
+  describe('Default query mode setting', () => {
+    it('should default to Metric', () => {
+      render(
+        <OpenSearchDetails
+          onChange={jest.fn()}
+          value={createDefaultConfigOptions()}
+          saveOptions={jest.fn()}
+          datasource={undefined}
+        />
+      );
+
+      expect(screen.getByText('Metric')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['Logs', 'logs'],
+      ['Raw Data', 'raw_data'],
+      ['Raw Document', 'raw_document'],
+      ['Traces', 'traces'],
+    ])('should set defaultQueryMode when %s is selected', async (label, expected) => {
+      const onChangeMock = jest.fn();
+      const wrapper = render(
+        <OpenSearchDetails
+          onChange={onChangeMock}
+          value={createDefaultConfigOptions()}
+          saveOptions={jest.fn()}
+          datasource={undefined}
+        />
+      );
+
+      await selectEvent.select(wrapper.getByLabelText('Default query mode'), label, { container: document.body });
+
+      expect(onChangeMock.mock.calls[0][0].jsonData.defaultQueryMode).toBe(expected);
+    });
+  });
+
   describe('Serverless enabled setting', () => {
     it('should set serverless', async () => {
       const onChangeMock = jest.fn();

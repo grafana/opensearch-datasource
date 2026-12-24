@@ -68,6 +68,7 @@ datasources:
     jsonData:
       flavor: 'opensearch'
       database: 'e2e-logs'
+      defaultQueryMode: 'logs'
       maxConcurrentShardRequests: 5
       pplEnabled: true
       serverless: false

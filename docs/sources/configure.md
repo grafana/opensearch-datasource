@@ -112,6 +112,7 @@ These settings control how Grafana connects to and queries your OpenSearch index
 | **Max concurrent Shard Requests**  | The maximum number of concurrent shard requests per query. Available for OpenSearch and Elasticsearch 5.6+. Hidden when **Serverless** is enabled.                                                         |
 | **Min time interval**              | The lower limit for the auto group-by time interval. Set this to your data's write frequency, for example `1m` if data is written every minute. You can also override this per panel.                      |
 | **PPL enabled**                    | Toggle to enable [Piped Processing Language (PPL)](https://opensearch.org/docs/latest/search-plugins/sql/ppl/index/) queries in the query editor. Enabled by default.                                      |
+| **Default query mode**             | The Lucene query mode that new queries start in: **Metric**, **Logs**, **Raw Data**, **Raw Document**, or **Traces**. Defaults to **Metric**. Existing queries and PPL queries aren't affected. Use **Logs** if you mainly use the data source in Explore or logs panels. |
 
 {{< admonition type="note" >}}
 When the connected OpenSearch instance is upgraded, update the configured version to match. The plugin uses the configured version to compose queries, and a mismatch can cause errors.
@@ -275,6 +276,7 @@ datasources:
       logMessageField: message
       logLevelField: level
       pplEnabled: true
+      defaultQueryMode: metrics
       serverless: false
       maxConcurrentShardRequests: 5
       timeInterval: 10s
@@ -293,6 +295,7 @@ The following table describes the available `jsonData` provisioning options:
 | `logMessageField`            | The field used for log messages.                                                                   |
 | `logLevelField`              | The field used for log levels.                                                                     |
 | `pplEnabled`                 | Set to `true` to enable PPL queries.                                                               |
+| `defaultQueryMode`           | The Lucene query mode new queries start in: `metrics`, `logs`, `raw_data`, `raw_document`, or `traces`. Defaults to `metrics`. |
 | `serverless`                 | Set to `true` for Amazon OpenSearch Serverless.                                                    |
 | `maxConcurrentShardRequests` | Maximum concurrent shard requests per query.                                                       |
 | `timeInterval`               | Minimum time interval for auto group-by, for example `10s`.                                        |
@@ -326,6 +329,7 @@ resource "grafana_data_source" "opensearch" {
     logMessageField            = "message"
     logLevelField              = "level"
     pplEnabled                 = true
+    defaultQueryMode           = "metrics"
     serverless                 = false
     maxConcurrentShardRequests = 5
     timeInterval               = "10s"
