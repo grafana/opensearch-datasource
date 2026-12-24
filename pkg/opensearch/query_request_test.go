@@ -1065,6 +1065,8 @@ type fakeClient struct {
 	// numberOfShards is returned by GetNumberOfShards; 0 means "default to 1".
 	numberOfShards      int
 	numberOfShardsError error
+	// executeMultisearch, if set, replaces the canned multisearch response.
+	executeMultisearch func(r *client.MultiSearchRequest) (*client.MultiSearchResponse, error)
 }
 
 func newFakeClient(flavor client.Flavor, versionString string) *fakeClient {
@@ -1116,6 +1118,9 @@ func (c *fakeClient) GetMinInterval(queryInterval time.Duration) (time.Duration,
 
 func (c *fakeClient) ExecuteMultisearch(ctx context.Context, r *client.MultiSearchRequest) (*client.MultiSearchResponse, error) {
 	c.multisearchRequests = append(c.multisearchRequests, r)
+	if c.executeMultisearch != nil {
+		return c.executeMultisearch(r)
+	}
 	return c.multiSearchResponse, c.multiSearchError
 }
 

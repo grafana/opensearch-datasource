@@ -30,7 +30,7 @@ type Query struct {
 
 // queryHandler is an interface for handling queries of the same type
 type queryHandler interface {
-	processQuery(q *Query) error
+	processQuery(ctx context.Context, q *Query) error
 	executeQueries(ctx context.Context) (*backend.QueryDataResponse, error)
 }
 

@@ -45,23 +45,23 @@ func TestTermsBucketProduct_ShardAware(t *testing.T) {
 	const ceiling int64 = 58981
 
 	t.Run("single terms, single shard equals size", func(t *testing.T) {
-		got := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 1, ceiling)
+		got := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 1, ceiling, nil)
 		assert.Equal(t, int64(5), got)
 	})
 
 	t.Run("single terms, five shards uses shard_size", func(t *testing.T) {
-		got := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 5, ceiling)
+		got := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 5, ceiling, nil)
 		assert.Equal(t, int64(85), got)
 	})
 
 	t.Run("non-terms aggs are ignored", func(t *testing.T) {
 		date := &BucketAgg{Type: dateHistType, Settings: utils.NewJsonFromAny(map[string]interface{}{"interval": "auto"})}
-		got := termsBucketProduct([]*BucketAgg{date, termsAgg("5")}, 5, ceiling)
+		got := termsBucketProduct([]*BucketAgg{date, termsAgg("5")}, 5, ceiling, nil)
 		assert.Equal(t, int64(85), got)
 	})
 
 	t.Run("multiple terms multiply and cap at ceiling", func(t *testing.T) {
-		got := termsBucketProduct([]*BucketAgg{termsAgg("1000"), termsAgg("1000")}, 5, ceiling)
+		got := termsBucketProduct([]*BucketAgg{termsAgg("1000"), termsAgg("1000")}, 5, ceiling, nil)
 		// 7550 * 7550 >> ceiling, so it clamps.
 		assert.Equal(t, ceiling, got)
 	})
@@ -80,7 +80,7 @@ func Test_size5_five_shards_raises_interval(t *testing.T) {
 	}
 
 	// Single-shard: estimate is size (5); natural 30-min interval is fine, no raise.
-	singleShard := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 1, maxBuckets)
+	singleShard := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 1, maxBuckets, nil)
 	require.Equal(t, int64(5), singleShard)
 	got, err := tsdb.CalculateInterval(timeRange, 0, singleShard, maxBuckets)
 	require.NoError(t, err)
@@ -88,7 +88,7 @@ func Test_size5_five_shards_raises_interval(t *testing.T) {
 
 	// Five-shard: estimate is 85, which raises the interval to 2h so the bucket
 	// count (360 time buckets * 85 = 30,600) stays under the limit.
-	fiveShard := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 5, maxBuckets)
+	fiveShard := termsBucketProduct([]*BucketAgg{termsAgg("5")}, 5, maxBuckets, nil)
 	require.Equal(t, int64(85), fiveShard)
 	got, err = tsdb.CalculateInterval(timeRange, 0, fiveShard, maxBuckets)
 	require.NoError(t, err)
