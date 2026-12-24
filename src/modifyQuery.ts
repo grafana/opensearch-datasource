@@ -2,6 +2,7 @@ import { isEqual } from 'lodash';
 import lucene, { AST, BinaryAST, LeftOnlyAST, NodeTerm } from 'lucene';
 
 import { AdHocVariableFilter, ToggleFilterAction, dateMath, dateTime } from '@grafana/data';
+import { addSQLCondition, maskSQLComments } from './language/sql/sqlQuery';
 
 type ModifierType = '' | '-';
 
@@ -304,6 +305,160 @@ export function PPLQueryHasFilter(query: string, filter: AdHocVariableFilter): b
   const adHocQuery: string = getAdHocPPLQuery(filter);
   return query.includes(adHocQuery);
 }
+/**
+ * A number the engine accepts as one: digits with an optional sign, an optional
+ * fraction and an optional exponent. Number reads more than the SQL engine
+ * accepts: it reads `0x1A` as 26 and `Infinity` as a number, and the engine
+ * parses `0x1A` as a hexadecimal expression and rejects it with
+ * `Failed to parse SqlExpression of type SQLHexExpr`, so the value would be sent
+ * as a query that cannot run.
+ */
+const SQL_NUMBER_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+function sqlFilterValue(value: string): string {
+  // A number is written as one, everything else is a string literal. A single
+  // quote inside the value is escaped by doubling it.
+  return SQL_NUMBER_PATTERN.test(value) ? value : `'${value.replace(/'/g, "''")}'`;
+}
+
+function getAdHocSQLCondition(filter: AdHocVariableFilter): string {
+  // A backtick inside the key is doubled, the way SQL escapes it inside a
+  // quoted identifier, so the key cannot end the identifier early.
+  const key = `\`${filter.key.replace(/`/g, '``')}\``;
+  const value = sqlFilterValue(filter.value);
+
+  switch (filter.operator) {
+    case '=':
+    case '!=':
+    case '>':
+    case '<':
+      return `${key} ${filter.operator} ${value}`;
+    case '=~':
+      return `${key} LIKE '%${filter.value.replace(/'/g, "''")}%'`;
+    case '!~':
+      return `${key} NOT LIKE '%${filter.value.replace(/'/g, "''")}%'`;
+    default:
+      return '';
+  }
+}
+
+/**
+ * Adds an ad hoc filter to a SQL query as a WHERE condition.
+ *
+ * Lucene appends `key:"value"` with AND, which SQL does not accept: AND only
+ * joins conditions inside a WHERE clause. The condition is therefore placed the
+ * way the time filter is: it joins the WHERE clause, a new clause is inserted
+ * before the clause that has to follow it, an OR is grouped, and every branch of
+ * a set operation is filtered on its own, so the filter applies to the whole
+ * query.
+ */
+export function addAdHocFilterToSQLQuery(query: string, filter: AdHocVariableFilter): string {
+  if (!filter.key || !filter.value) {
+    return query;
+  }
+
+  const condition = getAdHocSQLCondition(filter);
+  if (condition === '') {
+    return query;
+  }
+
+  return addSQLCondition(query, condition);
+}
+
+/**
+ * Builds a pattern that matches a condition however its whitespace is written,
+ * so that a filter the user has edited by hand is still found and removed. The
+ * whitespace between the words of the condition can be of any length, and none
+ * at all: `level`=   'ERROR' is the condition `level` = 'error' written the same.
+ */
+function sqlConditionPattern(condition: string): string {
+  return escapeRegExp(condition).replace(/\s+/g, '\\s*');
+}
+
+export function SQLQueryHasFilter(query: string, filter: AdHocVariableFilter): boolean {
+  const condition = getAdHocSQLCondition(filter);
+  if (!condition) {
+    return false;
+  }
+
+  // Comments are masked first: a condition that only appears inside a comment
+  // is not a filter the query applies.
+  return new RegExp(sqlConditionPattern(condition), 'i').test(maskSQLComments(query));
+}
+
+/**
+ * Removes the condition an ad hoc filter added to a SQL query.
+ *
+ * The condition is removed together with the AND or the WHERE that joins it, so
+ * the query is left as it was before the filter was added. The whole query is
+ * returned unchanged when the condition is not found. Comments are masked before
+ * the search, so a condition that only appears inside a comment is not removed
+ * and the comments the query holds are left untouched.
+ */
+export function removeFilterFromSQLQuery(query: string, filter: AdHocVariableFilter): string {
+  const condition = getAdHocSQLCondition(filter);
+  if (!condition) {
+    return query;
+  }
+
+  // The matches are found in the masked query, where every comment is spaces:
+  // the offsets still point into the original query, so what is found can be
+  // removed from it without touching the comments.
+  const pattern = new RegExp(`\\b(?:AND|WHERE)\\b\\s*${sqlConditionPattern(condition)}`, 'gi');
+  const removals: Array<[number, number]> = [];
+  const masked = maskSQLComments(query);
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(masked)) !== null) {
+    removals.push([match.index, match.index + match[0].length]);
+  }
+
+  if (removals.length === 0) {
+    return query;
+  }
+
+  let result = query;
+  for (const [start, end] of removals.reverse()) {
+    result = result.slice(0, start) + result.slice(end);
+  }
+  return result.trimEnd();
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function toggleQueryFilterForSQL(queryString: string, filter: ToggleFilterAction): string {
+  let expression = queryString;
+  switch (filter.type) {
+    case 'FILTER_FOR': {
+      const adHocFilter: AdHocVariableFilter = {
+        key: filter.options.key,
+        value: filter.options.value,
+        operator: '=',
+      };
+      expression = SQLQueryHasFilter(expression, adHocFilter)
+        ? removeFilterFromSQLQuery(expression, adHocFilter)
+        : addAdHocFilterToSQLQuery(expression, adHocFilter);
+      break;
+    }
+    case 'FILTER_OUT': {
+      const adHocFilter: AdHocVariableFilter = {
+        key: filter.options.key,
+        value: filter.options.value,
+        operator: '!=',
+      };
+      // If the opposite filter is present, remove it before adding the new one.
+      const oppositeFilter: AdHocVariableFilter = { ...adHocFilter, operator: '=' };
+      if (SQLQueryHasFilter(expression, oppositeFilter)) {
+        expression = removeFilterFromSQLQuery(expression, oppositeFilter);
+      }
+      expression = addAdHocFilterToSQLQuery(expression, adHocFilter);
+      break;
+    }
+  }
+  return expression;
+}
+
 export function toggleQueryFilterForLucene(queryString: string, filter: ToggleFilterAction): string {
   let expression = queryString;
   switch (filter.type) {
