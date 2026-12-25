@@ -1818,6 +1818,11 @@ func TestProcessLogsResponse_log_query_with_nested_fields(t *testing.T) {
 				utils.Pointer(json.RawMessage(`[{"type":"triangle"},{"type":"square"}]`)),
 				utils.Pointer(json.RawMessage(`[{"type":"triangle"},{"type":"square"}]`)),
 			}).SetConfig(&data.FieldConfig{Filterable: utils.Pointer(true)}),
+		data.NewField("sort", nil, // Keeps sort values as the search_after cursor
+			[]*json.RawMessage{
+				utils.Pointer(json.RawMessage(`[1675869055830,4]`)),
+				utils.Pointer(json.RawMessage(`[1675869054835,7]`)),
+			}).SetConfig(&data.FieldConfig{Filterable: utils.Pointer(true)}),
 		data.NewField("xyz", nil,
 			[]*string{
 				nil, // Correctly detects type even if first value is null

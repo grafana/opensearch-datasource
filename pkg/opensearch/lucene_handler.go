@@ -222,7 +222,13 @@ func getTraceId(rawQuery string) string {
 
 func processLogsQuery(q *Query, b *client.SearchRequestBuilder, from, to int64, defaultTimeField string) {
 	metric := q.Metrics[0]
-	b.Sort(descending, defaultTimeField, "boolean")
+	sort := descending
+	if metric.Settings.Get("sortDirection").MustString() == "asc" {
+		sort = ascending
+	}
+	b.Sort(sort, defaultTimeField, "boolean")
+	// _doc acts as a tiebreaker for rows sharing a timestamp, so that the hit's sort values form a unique cursor
+	b.Sort(sort, "_doc", "")
 	b.SetCustomProps(defaultTimeField, "logs")
 	b.AddHighlight()
 
@@ -232,6 +238,11 @@ func processLogsQuery(q *Query, b *client.SearchRequestBuilder, from, to int64, 
 		size = defaultLogsSize
 	}
 	b.Size(size)
+
+	// Used by the log context query to get the log lines before or after the selected log line.
+	for _, value := range metric.Settings.Get("searchAfter").MustArray() {
+		b.AddSearchAfter(value)
+	}
 
 	// For log query, we use only date histogram aggregation
 	aggBuilder := b.Agg()

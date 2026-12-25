@@ -35,6 +35,7 @@ const (
 	rawDataType     = "raw_data"
 	rawDocumentType = "raw_document"
 	descending      = "desc"
+	ascending       = "asc"
 	// maxFlattenDepth represents the maximum depth of a multi-level object which will be joined using dot notation to
 	// a single level objects by the flatten function.
 	// On frontend maxDepth wasn't used but as we are processing on backend let's put a limit to avoid infinite loop.
@@ -556,6 +557,11 @@ func processLogsResponse(res *client.SearchResponse, configuredFields client.Con
 
 		if timestamp, ok := getTimestamp(hit, configuredFields.TimeField); ok {
 			doc[configuredFields.TimeField] = timestamp
+		}
+
+		// The hit's sort values are used by the log context query as the search_after cursor
+		if sortValues, ok := hit["sort"]; ok && sortValues != nil {
+			doc["sort"] = sortValues
 		}
 
 		for key := range doc {
