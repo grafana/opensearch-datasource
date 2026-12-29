@@ -1,8 +1,9 @@
 import React from 'react';
 import { render, renderHook } from '@testing-library/react';
 import { OpenSearchProvider, useDatasource, useQuery } from './OpenSearchQueryContext';
-import { OpenSearchQuery } from '../../types';
+import { LuceneQueryType, OpenSearchQuery } from '../../types';
 import { OpenSearchDatasource } from '../../opensearchDatasource';
+import { metricAggregationConfig } from './MetricAggregationsEditor/utils';
 
 const query: OpenSearchQuery = {
   refId: 'A',
@@ -26,6 +27,63 @@ describe('OpenSearchQueryContext', () => {
 
     // Should also set timeField to the configured `timeField` option in datasource configuration
     expect(changedQuery.timeField).toBe(datasource.timeField);
+  });
+
+  describe('defaultQueryMode', () => {
+    it.each([
+      ['metrics', LuceneQueryType.Metric, 'count'],
+      ['logs', LuceneQueryType.Logs, 'logs'],
+      ['raw_data', LuceneQueryType.RawData, 'raw_data'],
+      ['raw_document', LuceneQueryType.RawDocument, 'raw_document'],
+      ['traces', LuceneQueryType.Traces, 'count'],
+    ] as const)(
+      'Should initialize new queries in the %s default query mode',
+      (defaultQueryMode, expectedLuceneQueryType, expectedMetricType) => {
+        const datasource = { timeField: 'TIMEFIELD', defaultQueryMode } as OpenSearchDatasource;
+        const onChange = jest.fn();
+
+        render(<OpenSearchProvider query={{ refId: 'A' }} onChange={onChange} datasource={datasource} />);
+
+        const changedQuery: OpenSearchQuery = onChange.mock.calls[0][0];
+        expect(changedQuery.luceneQueryType).toBe(expectedLuceneQueryType);
+        expect(changedQuery.metrics).toEqual([
+          { id: '1', type: expectedMetricType, ...metricAggregationConfig[expectedMetricType].defaults },
+        ]);
+      }
+    );
+
+    it('Should not override the implied type of a partially populated metric query', () => {
+      const datasource = { timeField: 'TIMEFIELD', defaultQueryMode: 'logs' } as OpenSearchDatasource;
+      const onChange = jest.fn();
+      const partial: OpenSearchQuery = {
+        refId: 'A',
+        metrics: [{ id: '1', type: 'avg', field: 'bytes' }],
+        bucketAggs: [{ type: 'date_histogram', id: '2' }],
+      };
+
+      render(<OpenSearchProvider query={partial} onChange={onChange} datasource={datasource} />);
+
+      const changedQuery: OpenSearchQuery = onChange.mock.calls[0][0];
+      expect(changedQuery.luceneQueryType).toBe(LuceneQueryType.Metric);
+      expect(changedQuery.metrics).toEqual(partial.metrics);
+      expect(changedQuery.bucketAggs).toEqual(partial.bucketAggs);
+    });
+
+    it('Should not change the type of an initialized query', () => {
+      const datasource = { timeField: 'TIMEFIELD', defaultQueryMode: 'logs' } as OpenSearchDatasource;
+      const onChange = jest.fn();
+      const existing: OpenSearchQuery = {
+        refId: 'A',
+        query: '',
+        luceneQueryType: LuceneQueryType.Metric,
+        metrics: [{ id: '1', type: 'count' }],
+        bucketAggs: [{ type: 'date_histogram', id: '2' }],
+      };
+
+      render(<OpenSearchProvider query={existing} onChange={onChange} datasource={datasource} />);
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
   });
 
   describe('useQuery Hook', () => {

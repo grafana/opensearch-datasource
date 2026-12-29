@@ -1,5 +1,5 @@
 import { Action } from '@reduxjs/toolkit';
-import { defaultMetricAgg } from '../../../../query_def';
+import { defaultMetricAgg, luceneQueryTypeToMetricType } from '../../../../query_def';
 import { OpenSearchQuery } from '../../../../types';
 import { removeEmpty } from '../../../../utils';
 import { initQuery } from '../../state';
@@ -128,7 +128,7 @@ export const reducer = (state: OpenSearchQuery['metrics'], action: Action): Open
     if (state?.length || 0 > 0) {
       return state;
     }
-    return [defaultMetricAgg('1')];
+    return [defaultMetricAgg('1', luceneQueryTypeToMetricType(action.payload))];
   }
 
   return state;

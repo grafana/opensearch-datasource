@@ -97,6 +97,22 @@ test.describe('Query editor', () => {
       }
     });
 
+    test('should start new queries in the datasource default query mode', async ({ page, explorePage }) => {
+      test.skip(isCloudRun, 'Needs the data source provisioned with defaultQueryMode: logs.');
+      // No query is passed, so the editor initializes it from the datasource setting.
+      await gotoQueryEditor(page, exploreUrl(LOGS_DATASOURCE_UID));
+      const row = await queryRow(page, explorePage);
+      await expect(row.getByRole('radio', { name: 'Logs', exact: true })).toBeChecked();
+      await expect(row.getByText('Group By')).toBeHidden();
+    });
+
+    test('should keep the saved mode of an existing query regardless of the default', async ({ page, explorePage }) => {
+      test.skip(isCloudRun, 'Needs the data source provisioned with defaultQueryMode: logs.');
+      await gotoQueryEditor(page, exploreUrl(LOGS_DATASOURCE_UID, luceneQuery.metric()));
+      const row = await queryRow(page, explorePage);
+      await expect(row.getByRole('radio', { name: 'Metric', exact: true })).toBeChecked();
+    });
+
     test('should show metric and bucket aggregation rows in Metric mode', async ({ page, explorePage }) => {
       await gotoQueryEditor(page, exploreUrl(RENDERING_UID, luceneQuery.metric()));
       const row = await queryRow(page, explorePage);

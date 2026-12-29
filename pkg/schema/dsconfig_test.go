@@ -25,6 +25,7 @@ type settings struct {
 	MaxConcurrentShardRequests      int        `json:"maxConcurrentShardRequests"`
 	TimeInterval                    string     `json:"timeInterval"`
 	PPLEnabled                      bool       `json:"pplEnabled"`
+	DefaultQueryMode                string     `json:"defaultQueryMode"`
 	LogMessageField                 string     `json:"logMessageField"`
 	LogLevelField                   string     `json:"logLevelField"`
 	DataLinks                       []dataLink `json:"dataLinks"`

@@ -1,6 +1,7 @@
 import { DataSourceSettings, SelectableValue } from '@grafana/data';
 import { valid } from 'semver';
 import { Flavor, OpenSearchOptions } from '../types';
+import { coerceDefaultQueryMode } from '../query_def';
 import { defaultMaxConcurrentShardRequests } from './OpenSearchDetails';
 
 export const coerceOptions = (
@@ -25,6 +26,7 @@ export const coerceOptions = (
       logMessageField: options.jsonData.logMessageField || '',
       logLevelField: options.jsonData.logLevelField || '',
       pplEnabled: options.jsonData.pplEnabled ?? true,
+      defaultQueryMode: coerceDefaultQueryMode(options.jsonData.defaultQueryMode),
     },
   };
 };

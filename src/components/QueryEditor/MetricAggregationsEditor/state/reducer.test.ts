@@ -14,6 +14,7 @@ import { Derivative, ExtendedStats, MetricAggregation } from '../aggregations';
 import { defaultMetricAgg } from '../../../../query_def';
 import { metricAggregationConfig } from '../utils';
 import { LuceneQueryType, OpenSearchQuery } from 'types';
+import { initQuery } from '../../state';
 import { updateLuceneTypeAndMetrics } from 'components/QueryEditor/LuceneQueryEditor/state';
 
 describe('Metric Aggregations Reducer', () => {
@@ -267,6 +268,29 @@ describe('Metric Aggregations Reducer', () => {
         })
       )
       .thenStateShouldEqual([firstAggregation, expectedSecondAggregation]);
+  });
+
+  describe('On init', () => {
+    it.each([
+      [LuceneQueryType.Metric, 'count'],
+      [LuceneQueryType.Logs, 'logs'],
+      [LuceneQueryType.RawData, 'raw_data'],
+      [LuceneQueryType.RawDocument, 'raw_document'],
+      [LuceneQueryType.Traces, 'count'],
+    ] as const)('Should initialize the %s query type with a %s metric', (mode, type) => {
+      reducerTester<OpenSearchQuery['metrics']>()
+        .givenReducer(reducer, undefined)
+        .whenActionIsDispatched(initQuery(mode))
+        .thenStateShouldEqual([{ id: '1', type, ...metricAggregationConfig[type].defaults } as MetricAggregation]);
+    });
+
+    it('Should not override existing metrics', () => {
+      const initialState: MetricAggregation[] = [{ id: '3', type: 'avg', field: 'bytes' }];
+      reducerTester<OpenSearchQuery['metrics']>()
+        .givenReducer(reducer, initialState)
+        .whenActionIsDispatched(initQuery(LuceneQueryType.Logs))
+        .thenStateShouldEqual(initialState);
+    });
   });
 
   it('Should not change state with other action types', () => {

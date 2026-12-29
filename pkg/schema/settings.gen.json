@@ -66,6 +66,18 @@
             "description": "Default index, wildcard, or time pattern for queries. Enclose literal text in square brackets in a time pattern, for example [logstash-]YYYY.MM.DD for daily indices. Type a value or select an index from a saved connection.",
             "type": "string"
           },
+          "defaultQueryMode": {
+            "description": "Query mode new queries start in.",
+            "type": "string",
+            "default": "metrics",
+            "enum": [
+              "metrics",
+              "logs",
+              "raw_data",
+              "raw_document",
+              "traces"
+            ]
+          },
           "dialTimeout": {
             "description": "Time in whole seconds to establish an HTTP connection. Zero disables the dial timeout. Backend-only setting; not exposed in the config editor.",
             "type": "number",

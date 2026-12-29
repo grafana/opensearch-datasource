@@ -46,6 +46,17 @@ test.describe('Config editor', () => {
       await expect(page.getByLabel('PPL enabled')).toBeChecked();
     });
 
+    test('should render the default query mode setting, defaulting to Metric', async ({
+      createDataSourceConfigPage,
+      page,
+    }) => {
+      await createDataSourceConfigPage({ type: PLUGIN_ID });
+      const select = page.getByLabel('Default query mode');
+      await expect(select).toBeVisible();
+      const field = page.locator('.gf-form').filter({ has: select });
+      await expect(field).toContainText('Metric');
+    });
+
     test('should render the Logs and Data links sections', async ({ createDataSourceConfigPage, page }) => {
       await createDataSourceConfigPage({ type: PLUGIN_ID });
       await expect(page.getByRole('heading', { name: 'Logs' })).toBeVisible();
@@ -94,6 +105,20 @@ test.describe('Config editor', () => {
       await expect(fieldFor(page, 'Time field name')).toHaveValue('@timestamp');
       // Only rendered once a version is known, so it is absent on an unconfigured datasource.
       await expect(page.getByLabel('Max concurrent Shard Requests input')).toHaveValue('5');
+    });
+
+    test('should load the provisioned default query mode', async ({
+      readProvisionedDataSource,
+      gotoDataSourceConfigPage,
+      page,
+    }) => {
+      const ds = await readProvisionedDataSource<OpenSearchOptions>({
+        fileName: PROVISIONING_FILE,
+        name: 'OpenSearch E2E Logs',
+      });
+      await gotoDataSourceConfigPage(ds.uid);
+      const field = page.locator('.gf-form').filter({ has: page.getByLabel('Default query mode') });
+      await expect(field).toContainText('Logs');
     });
 
     test('should load the provisioned logs field names', async ({

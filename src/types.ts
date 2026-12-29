@@ -22,6 +22,7 @@ export interface OpenSearchOptions extends DataSourceJsonData {
   logLevelField?: string;
   dataLinks?: DataLinkConfig[];
   pplEnabled?: boolean;
+  defaultQueryMode?: DefaultQueryMode;
   sigV4Auth?: boolean;
   serverless?: boolean;
   enableSecureSocksProxy?: boolean;
@@ -116,7 +117,8 @@ export enum Flavor {
   OpenSearch = 'opensearch',
 }
 
-// TODO add raw data and logs
+export type DefaultQueryMode = 'metrics' | 'logs' | 'raw_data' | 'raw_document' | 'traces';
+
 export enum LuceneQueryType {
   Traces = 'Traces',
   Metric = 'Metric',

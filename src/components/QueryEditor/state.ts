@@ -1,17 +1,19 @@
 import { type Action, createAction } from '@reduxjs/toolkit';
-import { OpenSearchQuery } from 'types';
+import { LuceneQueryType, OpenSearchQuery } from 'types';
 
 export const INIT = 'init';
 const CHANGE_QUERY = 'change_query';
 const CHANGE_ALIAS_PATTERN = 'change_alias_pattern';
 
-export interface InitAction extends Action<typeof INIT> {}
+export interface InitAction extends Action<typeof INIT> {
+  payload?: LuceneQueryType;
+}
 
 /**
  * When the `initQuery` Action is dispatched, the query gets populated with default values where values are not present.
  * This means it won't override any existing value in place, but just ensure the query is in a "runnable" state.
  */
-export const initQuery = createAction(INIT);
+export const initQuery = createAction<LuceneQueryType | undefined>(INIT);
 
 export const changeQuery = createAction<OpenSearchQuery['query']>(CHANGE_QUERY);
 

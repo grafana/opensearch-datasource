@@ -1,7 +1,8 @@
 import React, { createContext, PropsWithChildren, useContext } from 'react';
 import { OpenSearchDatasource } from '../../opensearchDatasource';
 import { combineReducers, useStatelessReducer, DispatchContext } from '../../hooks/useStatelessReducer';
-import { OpenSearchQuery } from '../../types';
+import { OpenSearchQuery, QueryType } from '../../types';
+import { resolveInitLuceneQueryType } from '../../query_def';
 
 import { reducer as metricsReducer } from './MetricAggregationsEditor/state/reducer';
 import { createReducer as createBucketAggsReducer } from './BucketAggregationsEditor/state/reducer';
@@ -42,7 +43,9 @@ export const OpenSearchProvider = ({ children, onChange, query, datasource }: Pr
   // This initializes the query by dispatching an init action to each reducer.
   // useStatelessReducer will then call `onChange` with the newly generated query
   if (!query.metrics || !query.bucketAggs || query.query === undefined) {
-    dispatch(initQuery());
+    // A query saved without a queryType is assumed to be Lucene
+    const isLucene = query.queryType === QueryType.Lucene || !query.queryType;
+    dispatch(initQuery(isLucene ? resolveInitLuceneQueryType(query, datasource.defaultQueryMode) : undefined));
 
     return null;
   }

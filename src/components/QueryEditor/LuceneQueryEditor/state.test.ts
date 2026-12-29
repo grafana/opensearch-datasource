@@ -22,6 +22,28 @@ describe('Lucene Query Type Reducer', () => {
         .whenActionIsDispatched(initQuery())
         .thenStateShouldEqual(expectedType);
     });
+
+    describe('With a default query mode', () => {
+      it.each([
+        LuceneQueryType.Metric,
+        LuceneQueryType.Logs,
+        LuceneQueryType.RawData,
+        LuceneQueryType.RawDocument,
+        LuceneQueryType.Traces,
+      ])('Should set a new query\'s Lucene query type to %s', (expected) => {
+        reducerTester<OpenSearchQuery['luceneQueryType']>()
+          .givenReducer(luceneQueryTypeReducer, undefined)
+          .whenActionIsDispatched(initQuery(expected))
+          .thenStateShouldEqual(expected);
+      });
+
+      it('Should not change an existing query\'s Lucene query type', () => {
+        reducerTester<OpenSearchQuery['luceneQueryType']>()
+          .givenReducer(luceneQueryTypeReducer, LuceneQueryType.Metric)
+          .whenActionIsDispatched(initQuery(LuceneQueryType.Logs))
+          .thenStateShouldEqual(LuceneQueryType.Metric);
+      });
+    });
   });
 
   it('Should correctly set lucene query type', () => {
