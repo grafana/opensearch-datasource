@@ -64,7 +64,7 @@ func Test_raw_data_request_elasticsearch_5(t *testing.T) {
 
 func Test_raw_data_response_elasticsearch_5(t *testing.T) {
 	// Elasticsearch 5.x returns the requested docvalue_fields of a date field as epoch milliseconds
-	responseFromElasticsearch := []byte(`{"responses":[{"hits":{"total":1,"hits":[{"_index":"flights","_type":"doc","_id":"1","_source":{"FlightNum":"BJ4UMEM","timestamp":"2023-04-09T14:54:34"},"fields":{"timestamp":[1681052074000]}}]}}]}`)
+	responseFromElasticsearch := []byte(`{"responses":[{"hits":{"total":1,"hits":[{"_index":"flights","_type":"doc","_id":"1","_source":{"FlightNum":"AB123","timestamp":"2023-04-09T14:54:34"},"fields":{"timestamp":[1681052074000]}}]}}]}`)
 	queries, err := setUpDataQueriesFromFileWithFixedTimeRange(t, "testdata/lucene_raw_data.query_input.json")
 	require.NoError(t, err)
 	openSearchDatasource := opensearch.OpenSearchDatasource{
