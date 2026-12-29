@@ -68,6 +68,39 @@ describe('OpenSearchDetails', () => {
     });
   });
 
+  describe('SQL enabled setting', () => {
+    it('should default to enabled when the setting is not set', async () => {
+      const onChangeMock = jest.fn();
+      const options = createDefaultConfigOptions();
+      options.jsonData.sqlEnabled = undefined;
+      const wrapper = render(
+        <OpenSearchDetails onChange={onChangeMock} value={options} saveOptions={jest.fn()} datasource={undefined} />
+      );
+
+      // The switch starts checked, so clicking it is what disables SQL. A
+      // default that is not enabled would send the opposite, and SQL would be
+      // off for every datasource that never opened this setting.
+      const switchEl = wrapper.getByLabelText('SQL enabled');
+      await userEvent.click(switchEl);
+
+      expect(onChangeMock.mock.calls[0][0].jsonData.sqlEnabled).toBe(false);
+    });
+
+    it('should set sqlEnabled', async () => {
+      const onChangeMock = jest.fn();
+      const options = createDefaultConfigOptions();
+      options.jsonData.sqlEnabled = false;
+      const wrapper = render(
+        <OpenSearchDetails onChange={onChangeMock} value={options} saveOptions={jest.fn()} datasource={undefined} />
+      );
+
+      const switchEl = wrapper.getByLabelText('SQL enabled');
+      await userEvent.click(switchEl);
+
+      expect(onChangeMock.mock.calls[0][0].jsonData.sqlEnabled).toBe(true);
+    });
+  });
+
   describe('Serverless enabled setting', () => {
     it('should set serverless', async () => {
       const onChangeMock = jest.fn();
