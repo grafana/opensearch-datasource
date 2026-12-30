@@ -791,6 +791,138 @@ func TestParseResponseWithTableFormatQuery(t *testing.T) {
 	assert.Equal(t, "bValue", queryRes.Frames[0].Fields[1].Name)
 }
 
+func TestPPLResponseParser_NullValues(t *testing.T) {
+	t.Run("table format allows null timestamp and date fields", func(t *testing.T) {
+		targets := map[string]string{
+			"A": `{"format": "table"}`,
+		}
+		response := `{
+			"schema": [
+				{ "name": "@timestamp", "type": "timestamp" },
+				{ "name": "event_date", "type": "date" },
+				{ "name": "value", "type": "string" }
+			],
+			"datarows": [
+				["2023-09-01 00:00:00", null, "foo"],
+				[null, "2023-09-02", "bar"]
+			],
+			"total": 2,
+			"size": 2
+		}`
+		rp, err := newPPLResponseParserForTest(targets, response)
+		assert.NoError(t, err)
+		queryRes, err := rp.parseResponse(client.ConfiguredFields{}, tableType)
+		assert.NoError(t, err)
+		assert.NoError(t, queryRes.Error)
+		if !assert.Len(t, queryRes.Frames, 1) {
+			return
+		}
+		frame := queryRes.Frames[0]
+		assert.Equal(t, 2, frame.Rows())
+
+		expectedTS, _ := time.Parse(pplTSFormat, "2023-09-01 00:00:00")
+		expectedDate, _ := time.Parse(pplDateFormat, "2023-09-02")
+
+		ts0, ok := frame.Fields[0].ConcreteAt(0)
+		assert.True(t, ok)
+		assert.Equal(t, expectedTS, ts0)
+		_, ok = frame.Fields[0].ConcreteAt(1)
+		assert.False(t, ok)
+
+		_, ok = frame.Fields[1].ConcreteAt(0)
+		assert.False(t, ok)
+		date1, ok := frame.Fields[1].ConcreteAt(1)
+		assert.True(t, ok)
+		assert.Equal(t, expectedDate, date1)
+	})
+
+	t.Run("logs format allows null timestamp fields", func(t *testing.T) {
+		targets := map[string]string{
+			"A": `{"format": "logs"}`,
+		}
+		response := `{
+			"schema": [
+				{ "name": "@timestamp", "type": "timestamp" },
+				{ "name": "message", "type": "string" }
+			],
+			"datarows": [
+				[null, "first log"],
+				["2023-09-01 00:00:00", "second log"]
+			],
+			"total": 2,
+			"size": 2
+		}`
+		rp, err := newPPLResponseParserForTest(targets, response)
+		assert.NoError(t, err)
+		queryRes, err := rp.parseResponse(client.ConfiguredFields{
+			TimeField:       "@timestamp",
+			LogMessageField: "message",
+		}, logsType)
+		assert.NoError(t, err)
+		assert.NoError(t, queryRes.Error)
+		if !assert.Len(t, queryRes.Frames, 1) {
+			return
+		}
+		frame := queryRes.Frames[0]
+		assert.Equal(t, 2, frame.Rows())
+
+		_, ok := frame.Fields[0].ConcreteAt(0)
+		assert.False(t, ok)
+		expectedTS, _ := time.Parse(pplTSFormat, "2023-09-01 00:00:00")
+		ts1, ok := frame.Fields[0].ConcreteAt(1)
+		assert.True(t, ok)
+		assert.Equal(t, expectedTS, ts1)
+	})
+
+	t.Run("time series format allows null value and null timestamp", func(t *testing.T) {
+		targets := map[string]string{
+			"A": `{"timeField": "@timestamp"}`,
+		}
+		response := fmt.Sprintf(`{
+			"schema": [
+				{ "name": "timeName", "type": "timestamp" },
+				{ "name": "testMetric", "type": "integer" }
+			],
+			"datarows": [
+				["%s", null],
+				[null, 15],
+				["%s", 20]
+			],
+			"total": 3,
+			"size": 3
+		}`, formatUnixMs(100, pplTSFormat), formatUnixMs(300, pplTSFormat))
+		rp, err := newPPLResponseParserForTest(targets, response)
+		assert.NoError(t, err)
+		queryRes, err := rp.parseResponse(client.ConfiguredFields{}, "")
+		assert.NoError(t, err)
+		assert.NoError(t, queryRes.Error)
+		if !assert.Len(t, queryRes.Frames, 1) {
+			return
+		}
+		frame := queryRes.Frames[0]
+		assert.Equal(t, 3, frame.Rows())
+
+		t0, err := frame.FloatAt(0, 0)
+		assert.NoError(t, err)
+		assert.Equal(t, float64(100), t0)
+		_, ok := frame.Fields[1].ConcreteAt(0)
+		assert.False(t, ok)
+
+		_, ok = frame.Fields[0].ConcreteAt(1)
+		assert.False(t, ok)
+		v1, err := frame.FloatAt(1, 1)
+		assert.NoError(t, err)
+		assert.Equal(t, float64(15), v1)
+
+		t2, err := frame.FloatAt(0, 2)
+		assert.NoError(t, err)
+		assert.Equal(t, float64(300), t2)
+		v2, err := frame.FloatAt(1, 2)
+		assert.NoError(t, err)
+		assert.Equal(t, float64(20), v2)
+	})
+}
+
 func newPPLResponseParserForTest(tsdbQueries map[string]string, responseBody string) (*pplResponseParser, error) {
 	var response client.PPLResponse
 	err := json.Unmarshal([]byte(responseBody), &response)
