@@ -40,7 +40,7 @@ func (e *queryRequest) execute(ctx context.Context) (*backend.QueryDataResponse,
 	}
 
 	for _, q := range queries {
-		if err := handlers[q.QueryType].processQuery(q); err != nil {
+		if err := handlers[q.QueryType].processQuery(ctx, q); err != nil {
 			return &backend.QueryDataResponse{
 				Responses: backend.Responses{
 					q.RefID: backend.ErrorResponseWithErrorSource(backend.DownstreamError(err)),

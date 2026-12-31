@@ -42,7 +42,7 @@ func newLuceneHandler(client client.Client, queries []backend.DataQuery, dsSetti
 	}
 }
 
-func (h *luceneHandler) processQuery(q *Query) error {
+func (h *luceneHandler) processQuery(ctx context.Context, q *Query) error {
 	if len(q.BucketAggs) == 0 {
 		// If no aggregations, only trace, document, and logs queries are valid
 		if q.luceneQueryType != "Traces" {
@@ -64,12 +64,23 @@ func (h *luceneHandler) processQuery(q *Query) error {
 	// exceed OpenSearch's search.max_buckets, so pass the terms product along.
 	maxBuckets := tsdb.MaxBucketsFrom(h.dsSettings)
 	termsProduct := int64(1)
+	var shards int64
 	// The shard count only matters when terms aggregations multiply the buckets, so
 	// only look it up for auto date histograms that also group by terms.
 	if hasAutoDateHistogram(q.BucketAggs) && hasTermsAgg(q.BucketAggs) {
-		termsProduct = termsBucketProduct(q.BucketAggs, h.numberOfShards(q.Index), maxBuckets)
+		shards = h.numberOfShards(q.Index)
+		termsProduct = termsBucketProduct(q.BucketAggs, shards, maxBuckets, nil)
 	}
 	interval, err := tsdb.CalculateInterval(&h.reqQueries[0].TimeRange, minInterval, termsProduct, maxBuckets)
+	// The terms product assumes that each field has more values than its terms
+	// size. If that worst case raises the interval or fails the query, count the
+	// real values and budget again with them.
+	if termsProduct > 1 && (err != nil || interval.RaisedForBuckets) {
+		if counts := h.termsCardinality(ctx, q, fromMs, toMs); len(counts) > 0 {
+			termsProduct = termsBucketProduct(q.BucketAggs, shards, maxBuckets, counts)
+			interval, err = tsdb.CalculateInterval(&h.reqQueries[0].TimeRange, minInterval, termsProduct, maxBuckets)
+		}
+	}
 	if err != nil {
 		return backend.DownstreamError(err)
 	}
@@ -111,12 +122,7 @@ func (h *luceneHandler) processQuery(q *Query) error {
 		return nil
 	}
 
-	if useTimeRange(q) {
-		filters.AddDateRangeFilter(defaultTimeField, client.DateFormatEpochMS, toMs, fromMs)
-	}
-	if q.RawQuery != "" && q.luceneQueryType != luceneQueryTypeTraces {
-		filters.AddQueryStringFilter(q.RawQuery, true)
-	}
+	addQueryFilters(filters, q, defaultTimeField, fromMs, toMs)
 
 	switch q.Metrics[0].Type {
 	case rawDocumentType, rawDataType:
@@ -129,19 +135,37 @@ func (h *luceneHandler) processQuery(q *Query) error {
 	return nil
 }
 
+// addQueryFilters adds the time range and Lucene query filters of q.
+// termsCardinality uses it too, so that it counts the same documents.
+func addQueryFilters(filters *client.FilterQueryBuilder, q *Query, timeField string, fromMs, toMs int64) {
+	if useTimeRange(q) {
+		filters.AddDateRangeFilter(timeField, client.DateFormatEpochMS, toMs, fromMs)
+	}
+	if q.RawQuery != "" && q.luceneQueryType != luceneQueryTypeTraces {
+		filters.AddQueryStringFilter(q.RawQuery, true)
+	}
+}
+
 // termsBucketProduct returns the product of the per-terms bucket estimates of all
 // terms bucket aggregations, capped at ceiling to avoid overflow when many large
 // terms aggregations are combined. A product at or above ceiling already exceeds
 // any usable bucket budget, so returning ceiling is sufficient for the interval
 // math. shards is the number of shards the target index has, which drives how many
 // term buckets OpenSearch materializes during aggregation (see termsBucketEstimate).
-func termsBucketProduct(bucketAggs []*BucketAgg, shards, ceiling int64) int64 {
+// counts holds the distinct values of a terms field, keyed by aggregation ID (see
+// termsCardinality). A count lowers the estimate of its aggregation, because a
+// terms aggregation never returns more buckets than its field has values.
+func termsBucketProduct(bucketAggs []*BucketAgg, shards, ceiling int64, counts map[string]int64) int64 {
 	var product int64 = 1
 	for _, bucketAgg := range bucketAggs {
 		if bucketAgg.Type != termsType {
 			continue
 		}
-		product *= termsBucketEstimate(configuredTermsSize(bucketAgg), shards)
+		estimate := termsBucketEstimate(configuredTermsSize(bucketAgg), shards)
+		if count, ok := counts[bucketAgg.ID]; ok && count < estimate {
+			estimate = count
+		}
+		product *= estimate
 		if product >= ceiling {
 			return ceiling
 		}
