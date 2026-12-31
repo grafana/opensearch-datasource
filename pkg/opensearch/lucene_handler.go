@@ -254,6 +254,26 @@ func (bucketAgg BucketAgg) generateSettingsForDSL() map[string]interface{} {
 	return bucketAgg.Settings.MustMap()
 }
 
+// generateSettingsForDSL casts values to the types required by the query DSL for metric aggregations.
+func (metricAgg MetricAgg) generateSettingsForDSL() map[string]any {
+	if metricAgg.Settings == nil {
+		return nil
+	}
+	if metricAgg.Type == "serial_diff" {
+		setFloatPath(metricAgg.Settings, "lag")
+	}
+	return metricAgg.Settings.MustMap()
+}
+
+// setFloatPath converts a string value at the specified path to float64.
+func setFloatPath(settings *simplejson.Json, path ...string) {
+	if stringValue, err := settings.GetPath(path...).String(); err == nil {
+		if value, err := strconv.ParseFloat(stringValue, 64); err == nil {
+			settings.SetPath(path, value)
+		}
+	}
+}
+
 func setIntPath(settings *simplejson.Json, path ...string) {
 	if stringValue, err := settings.GetPath(path...).String(); err == nil {
 		if value, err := strconv.ParseInt(stringValue, 10, 64); err == nil {
@@ -369,7 +389,7 @@ func processTimeSeriesQuery(q *Query, b *client.SearchRequestBuilder, fromMs int
 						}
 
 						aggBuilder.Pipeline(m.ID, m.Type, bucketPath, func(a *client.PipelineAggregation) {
-							a.Settings = m.Settings.MustMap()
+							a.Settings = m.generateSettingsForDSL()
 						})
 					}
 				} else {

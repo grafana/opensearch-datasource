@@ -777,6 +777,38 @@ func TestExecuteTimeSeriesQuery(t *testing.T) {
 			assert.Equal(t, "3", pl.BucketPath)
 		})
 
+		t.Run("With serial_diff coerces lag to a number", func(t *testing.T) {
+			c := newFakeClient(client.OpenSearch, "1.0.0")
+			_, err := executeTsdbQuery(c, `{
+				"timeField": "@timestamp",
+				"bucketAggs": [
+					{ "type": "date_histogram", "field": "@timestamp", "id": "4" }
+				],
+				"metrics": [
+					{ "id": "3", "type": "sum", "field": "@value" },
+					{
+						"id": "2",
+						"type": "serial_diff",
+						"field": "3",
+						"pipelineAgg": "3",
+						"settings": { "lag": "5" }
+					}
+				]
+			}`, from, to, 15*time.Second)
+			assert.NoError(t, err)
+			sr := c.multisearchRequests[0].Requests[0]
+
+			firstLevel := sr.Aggs[0]
+			assert.Len(t, firstLevel.Aggregation.Aggs, 2)
+
+			serialDiffAgg := firstLevel.Aggregation.Aggs[1]
+			assert.Equal(t, "2", serialDiffAgg.Key)
+			assert.Equal(t, "serial_diff", serialDiffAgg.Aggregation.Type)
+			pl := serialDiffAgg.Aggregation.Aggregation.(*client.PipelineAggregation)
+			assert.Equal(t, "3", pl.BucketPath)
+			assert.Equal(t, float64(5), pl.Settings["lag"])
+		})
+
 		t.Run("With cumulative sum doc count", func(t *testing.T) {
 			c := newFakeClient(client.OpenSearch, "1.0.0")
 			_, err := executeTsdbQuery(c, `{

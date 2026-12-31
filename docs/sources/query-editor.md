@@ -98,6 +98,7 @@ The following pipeline aggregations are available:
 | **Moving Average** | Calculates the moving average of a metric over a window. Supports models: **Simple**, **Linear**, **Exponentially Weighted**, **Holt Linear**, and **Holt Winters**. |
 | **Moving Function**| Applies a custom function over a sliding window of metric values.                                                                                                      |
 | **Derivative**     | Calculates the rate of change of a metric.                                                                                                                             |
+| **Serial Difference** | Calculates the difference between a metric value and the value a given number of buckets earlier. Set **Lag** to choose how many buckets back to compare (default `1`). |
 | **Cumulative Sum** | Calculates a running total of a metric.                                                                                                                                |
 | **Bucket Script**  | Computes a value using a script that can reference multiple metrics. The scripting language is Painless; use `params.<var>` to reference variables.                     |
 

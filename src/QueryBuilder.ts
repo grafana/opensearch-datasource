@@ -360,11 +360,24 @@ export class QueryBuilder {
         ...(isMetricAggregationWithSettings(metric) && metric.settings),
       };
 
+      if (metric.type === 'serial_diff' && metricAgg.lag !== undefined) {
+        metricAgg.lag = this.toNumber(metricAgg.lag);
+      }
+
       aggField[metric.type] = metricAgg;
       nestedAggs.aggs[metric.id] = aggField;
     }
 
     return query;
+  }
+
+  private toNumber(stringValue: unknown): unknown | number {
+    const parsedValue = parseFloat(`${stringValue}`);
+    if (isNaN(parsedValue)) {
+      return stringValue;
+    }
+
+    return parsedValue;
   }
 
   getTermsQuery(queryDef: any) {
