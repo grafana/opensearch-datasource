@@ -32,4 +32,26 @@ describe('QueryBuilder', () => {
       });
     });
   });
+
+  describe('serial_diff', () => {
+    const build = (lag: string | undefined) =>
+      builder.build({
+        refId: 'A',
+        metrics: [
+          { id: '3', type: 'sum', field: 'value' },
+          { id: '2', type: 'serial_diff', field: '3', ...(lag !== undefined && { settings: { lag } }) },
+        ],
+        bucketAggs: [{ id: '4', type: 'date_histogram', field: '@timestamp' }],
+      } as any);
+
+    it('uses the referenced metric as buckets_path and casts lag to a number', () => {
+      const serialDiff = build('5').aggs['4'].aggs['2'].serial_diff;
+      expect(serialDiff.buckets_path).toBe('3');
+      expect(serialDiff.lag).toBe(5);
+    });
+
+    it('omits lag when it is not set', () => {
+      expect(build(undefined).aggs['4'].aggs['2'].serial_diff).not.toHaveProperty('lag');
+    });
+  });
 });
